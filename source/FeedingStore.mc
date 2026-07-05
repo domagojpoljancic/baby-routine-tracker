@@ -27,7 +27,6 @@ class FeedingStore {
     hidden static var _memList = null;
     hidden static var _memReady = false;
     hidden static var _initChecked = false;
-    hidden static var _archiveRetryAttempted = false;
 
     var _archive;
 
@@ -86,7 +85,7 @@ class FeedingStore {
         _safeSetValue(ARCHIVE_MIGRATION_STATUS_KEY, status);
     }
 
-    function _ensureMigrated() {
+    function _ensureHotMigrated() {
         if (_initChecked && _hotMigrationComplete()) {
             return;
         }
@@ -95,14 +94,17 @@ class FeedingStore {
             _runHotMigration();
         }
 
-        if (_hotMigrationComplete() && !_archiveRetryAttempted) {
-            _archiveRetryAttempted = true;
-            if (_archiveMigrationStatus() != ARCHIVE_MIGRATION_STATUS_COMPLETE) {
-                _runArchiveMigration();
-            }
+        _initChecked = _hotMigrationComplete();
+    }
+
+    // Cold archive migration — only from explicit user paths (e.g. Older History).
+    function tryRunArchiveMigration() {
+        _ensureHotMigrated();
+        if (_archiveMigrationStatus() == ARCHIVE_MIGRATION_STATUS_COMPLETE) {
+            return;
         }
 
-        _initChecked = _hotMigrationComplete();
+        _runArchiveMigration();
     }
 
     function _runHotMigration() {
@@ -275,6 +277,7 @@ class FeedingStore {
         var maxId = nextId - 1;
         var out = [];
         var arr = list as Array;
+        var hotIdLookup = _buildHotIdLookup(hotReference);
         var i;
         var changed = false;
 
@@ -306,7 +309,7 @@ class FeedingStore {
                 continue;
             }
 
-            var reusedId = _findReusableHotId(hotReference, ts, t);
+            var reusedId = _consumeHotIdFromLookup(hotIdLookup, ts, t);
             if (reusedId != null) {
                 if (reusedId > maxId) {
                     maxId = reusedId;
@@ -342,21 +345,64 @@ class FeedingStore {
         return out;
     }
 
-    function _findReusableHotId(hotReference, ts, typeCode) {
+    function _hotIdLookupKey(ts, typeCode) {
+        return ts.toString() + ":" + typeCode.toString();
+    }
+
+    function _buildHotIdLookup(hotReference) {
+        var lookup = {};
         if (hotReference == null || !(hotReference instanceof Array)) {
-            return null;
+            return lookup;
         }
 
         var arr = hotReference as Array;
         var i;
         for (i = 0; i < arr.size(); i += 1) {
             var e = arr[i];
-            if (_safeEntryTimestamp(e) == ts && _safeEntryTypeCode(e) == typeCode) {
-                return _safeEntryId(e);
+            var ts = _safeEntryTimestamp(e);
+            var t = _safeEntryTypeCode(e);
+            var id = _safeEntryId(e);
+            if (ts == null || t == null || id == null) {
+                continue;
             }
+
+            var key = _hotIdLookupKey(ts, t);
+            var queue = lookup.get(key);
+            if (queue == null || !(queue instanceof Array)) {
+                queue = [];
+            }
+
+            (queue as Array).add(id);
+            lookup.put(key, queue);
         }
 
-        return null;
+        return lookup;
+    }
+
+    function _consumeHotIdFromLookup(lookup, ts, typeCode) {
+        if (lookup == null) {
+            return null;
+        }
+
+        var key = _hotIdLookupKey(ts, typeCode);
+        var queue = lookup.get(key);
+        if (queue == null || !(queue instanceof Array)) {
+            return null;
+        }
+
+        var arr = queue as Array;
+        if (arr.size() == 0) {
+            return null;
+        }
+
+        var id = arr[0];
+        if (arr.size() == 1) {
+            lookup.put(key, []);
+        } else {
+            lookup.put(key, arr.slice(1, arr.size()));
+        }
+
+        return id;
     }
 
     function _readLegacyNormalized() {
@@ -434,7 +480,7 @@ class FeedingStore {
             return _memList;
         }
 
-        _ensureMigrated();
+        _ensureHotMigrated();
 
         if (_memReady && _memList != null) {
             return _memList;
@@ -526,7 +572,7 @@ class FeedingStore {
     }
 
     function load(ensureCaches) {
-        _ensureMigrated();
+        _ensureHotMigrated();
         var list = _readHotList();
 
         if (list == null) {
@@ -543,17 +589,17 @@ class FeedingStore {
     }
 
     function loadRecentFeedings() {
-        _ensureMigrated();
+        _ensureHotMigrated();
         return _loadRecentCache(RECENT_FEEDINGS_KEY);
     }
 
     function loadRecentDiapers() {
-        _ensureMigrated();
+        _ensureHotMigrated();
         return _loadRecentCache(RECENT_DIAPERS_KEY);
     }
 
     function isArchiveIncomplete() {
-        _ensureMigrated();
+        _ensureHotMigrated();
         return _archiveMigrationStatus() != ARCHIVE_MIGRATION_STATUS_COMPLETE;
     }
 
@@ -562,7 +608,7 @@ class FeedingStore {
     }
 
     function appendAt(typeCode, timestamp) {
-        _ensureMigrated();
+        _ensureHotMigrated();
 
         if (!_isValidTypeCode(typeCode) || !_isValidTimestamp(timestamp)) {
             return false;
@@ -839,7 +885,7 @@ class FeedingStore {
     }
 
     function undoLast() {
-        _ensureMigrated();
+        _ensureHotMigrated();
         var list = load(true);
         if (list == null || list.size() == 0) {
             return false;
@@ -858,7 +904,7 @@ class FeedingStore {
     }
 
     function undoLastForScreen(screen) {
-        _ensureMigrated();
+        _ensureHotMigrated();
         var list = load(true);
         if (list == null || list.size() == 0) {
             return false;
@@ -907,7 +953,7 @@ class FeedingStore {
     }
 
     function clearAll() {
-        _ensureMigrated();
+        _ensureHotMigrated();
 
         if (!_saveHotLog([])) {
             return false;
@@ -921,12 +967,12 @@ class FeedingStore {
     }
 
     function getArchiveOlderPageInfo(beforeTs, limit, offsetOrNull, mode) {
-        _ensureMigrated();
+        _ensureHotMigrated();
         return _archive.getOlderPageInfo(beforeTs, limit, offsetOrNull, mode);
     }
 
     function archiveHasEntriesBefore(beforeTs, mode) {
-        _ensureMigrated();
+        _ensureHotMigrated();
         return _archive.hasEntriesBefore(beforeTs, mode);
     }
 

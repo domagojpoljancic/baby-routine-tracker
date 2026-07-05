@@ -61,6 +61,8 @@ class HistoryDataProvider {
             offset = offsetOrNull.toNumber();
         }
 
+        _store.tryRunArchiveMigration();
+
         if (_store.isArchiveIncomplete()) {
             return _getOlderPageWithHotFallback(mode, beforeTs, limit, offset);
         }
