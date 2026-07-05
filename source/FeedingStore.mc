@@ -2,12 +2,22 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.Time;
 
-// Persistent, append-only feeding entry store backed by Application Storage.
-// Intended to be storage-safe even across builds: store only primitives and arrays/dictionaries.
-// entry["t"] is numeric: 1=Left, 2=Right, 3=Bottle, 4=Diaper.
+// Hot + cold storage. Legacy feedings_v1 is read-only for archive migration retries.
+const HOT_LOG_KEY = "hot_log_v2";
+const HOT_MAX_ENTRIES = 120;
+const HOT_MAX_DAYS = 14;
+const STORAGE_SCHEMA_KEY = "storage_schema_v2";
+const STORAGE_SCHEMA_VERSION = 2;
+const ARCHIVE_MIGRATION_STATUS_KEY = "archive_migration_status_v1";
+const ARCHIVE_MIGRATION_STATUS_NONE = 0;
+const ARCHIVE_MIGRATION_STATUS_IN_PROGRESS = 1;
+const ARCHIVE_MIGRATION_STATUS_COMPLETE = 2;
+const ARCHIVE_MIGRATION_STATUS_INCOMPLETE = 3;
+const NEXT_ENTRY_ID_KEY = "next_entry_id_v1";
+
 class FeedingStore {
 
-    var STORAGE_KEY = "feedings_v1";
+    var LEGACY_STORAGE_KEY = "feedings_v1";
     var GLANCE_RECENT_KEY = "glance_recent_v1";
     var RECENT_FEEDINGS_KEY = "recent_feedings_v1";
     var RECENT_DIAPERS_KEY = "recent_diapers_v1";
@@ -16,101 +26,508 @@ class FeedingStore {
 
     hidden static var _memList = null;
     hidden static var _memReady = false;
+    hidden static var _initChecked = false;
+    hidden static var _archiveRetryAttempted = false;
 
-    function _readListFromStorage() {
-        var list = Application.Storage.getValue(STORAGE_KEY);
-        if (list == null) {
-            _memList = [];
-            _memReady = true;
-            return _memList;
-        }
+    var _archive;
 
-        _memList = list;
-        _memReady = true;
-        return list;
+    function initialize() {
+        _archive = new FeedingArchiveStore();
     }
 
-    function _cacheEntryEquals(a, b) {
-        if (a == null || b == null) {
+    function _safeGetValue(key) {
+        try {
+            return Application.Storage.getValue(key);
+        } catch (ex instanceof Lang.StorageFullException) {
+            return null;
+        } catch (ex instanceof Lang.UnexpectedTypeException) {
+            return null;
+        } catch (ex) {
+            return null;
+        }
+    }
+
+    function _safeSetValue(key, value) {
+        try {
+            Application.Storage.setValue(key, value);
+            return true;
+        } catch (ex instanceof Lang.StorageFullException) {
+            return false;
+        } catch (ex instanceof Lang.UnexpectedTypeException) {
+            return false;
+        } catch (ex) {
+            return false;
+        }
+    }
+
+    function _schemaVersion() {
+        var schema = _safeGetValue(STORAGE_SCHEMA_KEY);
+        if (schema == null || !(schema has :toNumber)) {
+            return null;
+        }
+
+        return schema.toNumber();
+    }
+
+    function _hotMigrationComplete() {
+        return _schemaVersion() == STORAGE_SCHEMA_VERSION;
+    }
+
+    function _archiveMigrationStatus() {
+        var status = _safeGetValue(ARCHIVE_MIGRATION_STATUS_KEY);
+        if (status == null || !(status has :toNumber)) {
+            return ARCHIVE_MIGRATION_STATUS_NONE;
+        }
+
+        return status.toNumber();
+    }
+
+    function _setArchiveMigrationStatus(status) {
+        _safeSetValue(ARCHIVE_MIGRATION_STATUS_KEY, status);
+    }
+
+    function _ensureMigrated() {
+        if (_initChecked && _hotMigrationComplete()) {
+            return;
+        }
+
+        if (!_hotMigrationComplete()) {
+            _runHotMigration();
+        }
+
+        if (_hotMigrationComplete() && !_archiveRetryAttempted) {
+            _archiveRetryAttempted = true;
+            if (_archiveMigrationStatus() != ARCHIVE_MIGRATION_STATUS_COMPLETE) {
+                _runArchiveMigration();
+            }
+        }
+
+        _initChecked = _hotMigrationComplete();
+    }
+
+    function _runHotMigration() {
+        var legacy = _readLegacyNormalized();
+        var withIds = _assignMissingIds(legacy, null);
+        if (withIds == null) {
+            return;
+        }
+        var hot = _buildHotFromList(withIds);
+
+        if (!_saveHotLog(hot)) {
+            return;
+        }
+
+        _memList = hot;
+        _memReady = true;
+        _storeRecentCaches(hot);
+        _safeSetValue(STORAGE_SCHEMA_KEY, STORAGE_SCHEMA_VERSION);
+    }
+
+    function _runArchiveMigration() {
+        _setArchiveMigrationStatus(ARCHIVE_MIGRATION_STATUS_IN_PROGRESS);
+
+        var hot = _readHotFromStorage();
+        hot = _assignMissingIds(hot, null);
+        if (hot == null) {
+            _setArchiveMigrationStatus(ARCHIVE_MIGRATION_STATUS_INCOMPLETE);
+            return;
+        }
+        if (!_saveHotLog(hot)) {
+            _setArchiveMigrationStatus(ARCHIVE_MIGRATION_STATUS_INCOMPLETE);
+            return;
+        }
+
+        _memList = hot;
+        _memReady = true;
+
+        var legacy = _assignMissingIds(_readLegacyNormalized(), hot);
+        if (legacy == null) {
+            _setArchiveMigrationStatus(ARCHIVE_MIGRATION_STATUS_INCOMPLETE);
+            return;
+        }
+        var source = _sortEntriesByTs(_mergeUniqueById(legacy, hot));
+        var archiveOk = _archive.migrateFromEntries(source);
+
+        if (archiveOk) {
+            _setArchiveMigrationStatus(ARCHIVE_MIGRATION_STATUS_COMPLETE);
+        } else {
+            _setArchiveMigrationStatus(ARCHIVE_MIGRATION_STATUS_INCOMPLETE);
+        }
+    }
+
+    function _mergeUniqueById(primary, secondary) {
+        var merged = [];
+        var seenIds = [];
+
+        var i;
+        if (primary != null && primary instanceof Array) {
+            var p = primary as Array;
+            for (i = 0; i < p.size(); i += 1) {
+                var e = p[i];
+                var id = _safeEntryId(e);
+                if (id == null || _idInArray(seenIds, id)) {
+                    continue;
+                }
+                seenIds.add(id);
+                merged.add(e);
+            }
+        }
+
+        if (secondary != null && secondary instanceof Array) {
+            var s = secondary as Array;
+            for (i = 0; i < s.size(); i += 1) {
+                var e2 = s[i];
+                var id2 = _safeEntryId(e2);
+                if (id2 == null || _idInArray(seenIds, id2)) {
+                    continue;
+                }
+                seenIds.add(id2);
+                merged.add(e2);
+            }
+        }
+
+        return merged;
+    }
+
+    function _sortEntriesByTs(entries) {
+        if (entries == null || !(entries instanceof Array)) {
+            return [];
+        }
+
+        var arr = [];
+        var src = entries as Array;
+        var i;
+        for (i = 0; i < src.size(); i += 1) {
+            arr.add(src[i]);
+        }
+
+        var n = arr.size();
+        var a;
+        var b;
+        for (a = 0; a < n; a += 1) {
+            for (b = a + 1; b < n; b += 1) {
+                var tsA = _safeEntryTimestamp(arr[a]);
+                var tsB = _safeEntryTimestamp(arr[b]);
+                if (tsA == null || tsB == null) {
+                    continue;
+                }
+                if (tsB < tsA) {
+                    var tmp = arr[a];
+                    arr[a] = arr[b];
+                    arr[b] = tmp;
+                }
+            }
+        }
+
+        return arr;
+    }
+
+    function _idInArray(ids, entryId) {
+        if (entryId == null || !(entryId has :toNumber)) {
             return false;
         }
 
-        return _safeEntryTimestamp(a) == _safeEntryTimestamp(b) &&
-            _safeEntryTypeCode(a) == _safeEntryTypeCode(b);
+        var id = entryId.toNumber();
+        var i;
+        for (i = 0; i < ids.size(); i += 1) {
+            var existing = ids[i];
+            if (existing != null && existing has :toNumber && existing.toNumber() == id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    function _appendNewestToCache(list, entry, maxCount, mode) {
-        if (!_isValidEntryForRecent(entry) || !_entryMatchesRecentMode(entry, mode)) {
-            return list;
+    function _readNextEntryIdCounter() {
+        var raw = _safeGetValue(NEXT_ENTRY_ID_KEY);
+        if (raw == null || !(raw has :toNumber)) {
+            return 1;
         }
 
+        var n = raw.toNumber();
+        if (n <= 0) {
+            return 1;
+        }
+
+        return n;
+    }
+
+    function _saveNextEntryIdCounter(nextId) {
+        return _safeSetValue(NEXT_ENTRY_ID_KEY, nextId);
+    }
+
+    function _allocateEntryId() {
+        var nextId = _readNextEntryIdCounter();
+        if (!_saveNextEntryIdCounter(nextId + 1)) {
+            return null;
+        }
+
+        return nextId;
+    }
+
+    function _assignMissingIds(list, hotReference) {
         if (list == null || !(list instanceof Array)) {
-            return [entry];
+            return [];
         }
 
-        var arr = list as Array;
-        if (arr.size() > 0 && _cacheEntryEquals(arr[arr.size() - 1], entry)) {
-            return list;
-        }
-
-        var newTs = _safeEntryTimestamp(entry);
+        var nextId = _readNextEntryIdCounter();
+        var maxId = nextId - 1;
         var out = [];
-        var inserted = false;
+        var arr = list as Array;
         var i;
+        var changed = false;
+
         for (i = 0; i < arr.size(); i += 1) {
             var e = arr[i];
-            if (!inserted && _safeEntryTimestamp(e) != null && newTs < _safeEntryTimestamp(e)) {
-                out.add(entry);
-                inserted = true;
+            if (e == null || !(e instanceof Dictionary)) {
+                continue;
             }
-            out.add(e);
+
+            var d = e as Dictionary;
+            var existingId = _safeEntryId(d);
+            var tExisting = _safeEntryTypeCode(d);
+            var tsExisting = _safeEntryTimestamp(d);
+            if (existingId != null && tExisting != null && tsExisting != null) {
+                if (existingId > maxId) {
+                    maxId = existingId;
+                }
+                out.add({
+                    "id" => existingId,
+                    "t" => tExisting,
+                    "ts" => tsExisting
+                });
+                continue;
+            }
+
+            var t = tExisting;
+            var ts = tsExisting;
+            if (t == null || ts == null) {
+                continue;
+            }
+
+            var reusedId = _findReusableHotId(hotReference, ts, t);
+            if (reusedId != null) {
+                if (reusedId > maxId) {
+                    maxId = reusedId;
+                }
+                out.add({
+                    "id" => reusedId,
+                    "t" => t,
+                    "ts" => ts
+                });
+                continue;
+            }
+
+            out.add({
+                "id" => nextId,
+                "t" => t,
+                "ts" => ts
+            });
+            if (nextId > maxId) {
+                maxId = nextId;
+            }
+            nextId += 1;
+            changed = true;
         }
 
-        if (!inserted) {
-            out.add(entry);
-        }
-
-        while (out.size() > maxCount) {
-            out = out.slice(1, out.size());
+        if (changed || maxId >= _readNextEntryIdCounter()) {
+            if (!_saveNextEntryIdCounter(maxId + 1)) {
+                if (changed) {
+                    return null;
+                }
+            }
         }
 
         return out;
     }
 
-    function _updateRecentCachesAfterAppend(entry) {
-        var glance = Application.Storage.getValue(GLANCE_RECENT_KEY);
-        if (glance == null || !(glance instanceof Array)) {
-            glance = [];
+    function _findReusableHotId(hotReference, ts, typeCode) {
+        if (hotReference == null || !(hotReference instanceof Array)) {
+            return null;
         }
-        glance = _appendNewestToCache(glance, entry, 2, 0);
 
-        var feedings = Application.Storage.getValue(RECENT_FEEDINGS_KEY);
-        if (feedings == null || !(feedings instanceof Array)) {
-            feedings = [];
+        var arr = hotReference as Array;
+        var i;
+        for (i = 0; i < arr.size(); i += 1) {
+            var e = arr[i];
+            if (_safeEntryTimestamp(e) == ts && _safeEntryTypeCode(e) == typeCode) {
+                return _safeEntryId(e);
+            }
         }
-        feedings = _appendNewestToCache(feedings, entry, 3, 1);
 
-        var diapers = Application.Storage.getValue(RECENT_DIAPERS_KEY);
-        if (diapers == null || !(diapers instanceof Array)) {
-            diapers = [];
+        return null;
+    }
+
+    function _readLegacyNormalized() {
+        var raw = _safeGetValue(LEGACY_STORAGE_KEY);
+        if (raw == null) {
+            return [];
         }
-        diapers = _appendNewestToCache(diapers, entry, 3, 2);
 
-        _setRecentCache(GLANCE_RECENT_KEY, glance);
-        _setRecentCache(RECENT_FEEDINGS_KEY, feedings);
-        _setRecentCache(RECENT_DIAPERS_KEY, diapers);
-        _setRecentCache(RECENT_CACHE_VERSION_KEY, RECENT_CACHE_VERSION);
+        if (!(raw instanceof Array)) {
+            return [];
+        }
+
+        return _normalizeList(raw);
+    }
+
+    function _readHotFromStorage() {
+        var raw = _safeGetValue(HOT_LOG_KEY);
+        if (raw == null) {
+            return [];
+        }
+
+        if (!(raw instanceof Array)) {
+            return [];
+        }
+
+        return _normalizeList(raw);
+    }
+
+    function _buildHotFromList(entries) {
+        if (entries == null || !(entries instanceof Array) || (entries as Array).size() == 0) {
+            return [];
+        }
+
+        return _pruneHotLog(entries);
+    }
+
+    function _pruneHotLog(list) {
+        if (list == null || !(list instanceof Array)) {
+            return [];
+        }
+
+        var minTs = Time.today().value() -
+            (HOT_MAX_DAYS - 1) * Time.Gregorian.SECONDS_PER_DAY;
+        var withinAge = [];
+        var arr = list as Array;
+        var i;
+
+        for (i = 0; i < arr.size(); i += 1) {
+            var ts = _safeEntryTimestamp(arr[i]);
+            if (ts != null && ts >= minTs) {
+                withinAge.add(arr[i]);
+            }
+        }
+
+        if (withinAge.size() <= HOT_MAX_ENTRIES) {
+            return withinAge;
+        }
+
+        return withinAge.slice(withinAge.size() - HOT_MAX_ENTRIES, withinAge.size());
+    }
+
+    function _saveHotLog(list) {
+        var toSave = _pruneHotLog(list);
+        if (!_safeSetValue(HOT_LOG_KEY, toSave)) {
+            return false;
+        }
+
+        _memList = toSave;
+        _memReady = true;
+        return true;
+    }
+
+    function _readHotList() {
+        if (_memReady && _memList != null) {
+            return _memList;
+        }
+
+        _ensureMigrated();
+
+        if (_memReady && _memList != null) {
+            return _memList;
+        }
+
+        _memList = _readHotFromStorage();
+        _memReady = true;
+        return _memList;
+    }
+
+    function _normalizeList(list) {
+        if (list == null || !(list instanceof Array)) {
+            return [];
+        }
+
+        var out = [];
+        var arr = list as Array;
+        var i;
+        for (i = 0; i < arr.size(); i += 1) {
+            var normalized = _normalizeEntry(arr[i]);
+            if (normalized != null) {
+                out.add(normalized);
+            }
+        }
+
+        return out;
+    }
+
+    function _normalizeEntry(entry) {
+        if (entry == null || !(entry instanceof Dictionary)) {
+            return null;
+        }
+
+        var d = entry as Dictionary;
+        var rawT = d["t"];
+        if (rawT == null) {
+            rawT = d[:t];
+        }
+
+        var t = _normalizeLegacyTypeCode(rawT);
+        var rawTs = d["ts"];
+        if (rawTs == null) {
+            rawTs = d[:ts];
+        }
+
+        var ts = _toNumberOrNull(rawTs);
+        if (t == null || ts == null || ts <= 0) {
+            return null;
+        }
+
+        var out = {
+            "t" => t,
+            "ts" => ts
+        };
+
+        var id = _safeEntryId(d);
+        if (id != null) {
+            out["id"] = id;
+        }
+
+        return out;
+    }
+
+    function _normalizeLegacyTypeCode(v) {
+        if (v == null) {
+            return null;
+        }
+
+        if (v == 1 || v == 2 || v == 3 || v == 4) {
+            return v;
+        }
+
+        var n = _toNumberOrNull(v);
+        if (n == 1 || n == 2 || n == 3 || n == 4) {
+            return n;
+        }
+
+        if (v == "L" || v == :L) {
+            return 1;
+        }
+        if (v == "R" || v == :R) {
+            return 2;
+        }
+        if (v == "B" || v == :B) {
+            return 3;
+        }
+
+        return null;
     }
 
     function load(ensureCaches) {
-        var list = null;
-        // History and undo paths use load(true) for cache coherence; still prefer the
-        // in-memory list when warm so opening History does not deserialize storage again.
-        if (_memReady && _memList != null) {
-            list = _memList;
-        } else {
-            list = _readListFromStorage();
-        }
+        _ensureMigrated();
+        var list = _readHotList();
 
         if (list == null) {
             _storeRecentCaches([]);
@@ -126,18 +543,27 @@ class FeedingStore {
     }
 
     function loadRecentFeedings() {
+        _ensureMigrated();
         return _loadRecentCache(RECENT_FEEDINGS_KEY);
     }
 
     function loadRecentDiapers() {
+        _ensureMigrated();
         return _loadRecentCache(RECENT_DIAPERS_KEY);
     }
 
+    function isArchiveIncomplete() {
+        _ensureMigrated();
+        return _archiveMigrationStatus() != ARCHIVE_MIGRATION_STATUS_COMPLETE;
+    }
+
     function append(typeCode) {
-        appendAt(typeCode, Time.now().value());
+        return appendAt(typeCode, Time.now().value());
     }
 
     function appendAt(typeCode, timestamp) {
+        _ensureMigrated();
+
         if (!_isValidTypeCode(typeCode) || !_isValidTimestamp(timestamp)) {
             return false;
         }
@@ -147,21 +573,35 @@ class FeedingStore {
             list = [];
         }
 
-        _appendEntry(list, typeCode.toNumber(), timestamp.toNumber());
-        return true;
+        return _appendEntry(list, typeCode.toNumber(), timestamp.toNumber());
     }
 
     function _appendEntry(list, typeCode, ts) {
+        var id = _allocateEntryId();
+        if (id == null) {
+            return false;
+        }
+
         var entry = {
+            "id" => id,
             "t" => typeCode,
             "ts" => ts
         };
 
         var updatedList = _insertEntryByTimestamp(list, entry, ts);
-        Application.Storage.setValue(STORAGE_KEY, updatedList);
-        _memList = updatedList;
-        _memReady = true;
-        _updateRecentCachesAfterAppend(entry);
+        updatedList = _pruneHotLog(updatedList);
+
+        if (!_saveHotLog(updatedList)) {
+            return false;
+        }
+
+        _storeRecentCaches(updatedList);
+
+        if (_archiveMigrationStatus() == ARCHIVE_MIGRATION_STATUS_COMPLETE) {
+            _archive.appendEntryBestEffort(entry);
+        }
+
+        return true;
     }
 
     function _insertEntryByTimestamp(list, entry, ts) {
@@ -185,9 +625,13 @@ class FeedingStore {
                 j -= 1;
             }
         }
+
         if (n == 0 || lastTs == null || (lastIndex == n - 1 && ts >= lastTs)) {
-            arr.add(entry);
-            return arr;
+            for (i = 0; i < n; i += 1) {
+                out.add(arr[i]);
+            }
+            out.add(entry);
+            return out;
         }
 
         for (i = 0; i < n; i += 1) {
@@ -213,6 +657,25 @@ class FeedingStore {
         }
 
         return value.toNumber();
+    }
+
+    function _safeEntryId(entry) {
+        if (entry == null || !(entry instanceof Dictionary)) {
+            return null;
+        }
+
+        var d = entry as Dictionary;
+        var raw = d["id"];
+        if (raw == null) {
+            return null;
+        }
+
+        var id = _toNumberOrNull(raw);
+        if (id == null || id <= 0) {
+            return null;
+        }
+
+        return id;
     }
 
     function _safeEntryTimestamp(entry) {
@@ -245,12 +708,7 @@ class FeedingStore {
             v = d[:t];
         }
 
-        var n = _toNumberOrNull(v);
-        if (n == 1 || n == 2 || n == 3 || n == 4) {
-            return n;
-        }
-
-        return null;
+        return _normalizeLegacyTypeCode(v);
     }
 
     function _isValidEntryForRecent(entry) {
@@ -302,10 +760,7 @@ class FeedingStore {
     }
 
     function _setRecentCache(key, entries) {
-        try {
-            Application.Storage.setValue(key, entries);
-        } catch (ex) {
-        }
+        _safeSetValue(key, entries);
     }
 
     function _storeRecentCaches(list) {
@@ -316,10 +771,10 @@ class FeedingStore {
     }
 
     function _ensureRecentCaches(list) {
-        var version = Application.Storage.getValue(RECENT_CACHE_VERSION_KEY);
-        var recent = Application.Storage.getValue(GLANCE_RECENT_KEY);
-        var feedings = Application.Storage.getValue(RECENT_FEEDINGS_KEY);
-        var diapers = Application.Storage.getValue(RECENT_DIAPERS_KEY);
+        var version = _safeGetValue(RECENT_CACHE_VERSION_KEY);
+        var recent = _safeGetValue(GLANCE_RECENT_KEY);
+        var feedings = _safeGetValue(RECENT_FEEDINGS_KEY);
+        var diapers = _safeGetValue(RECENT_DIAPERS_KEY);
         if (version != RECENT_CACHE_VERSION ||
             recent == null || !(recent instanceof Array) ||
             feedings == null || !(feedings instanceof Array) ||
@@ -329,18 +784,18 @@ class FeedingStore {
     }
 
     function _loadRecentCache(key) {
-        var version = Application.Storage.getValue(RECENT_CACHE_VERSION_KEY);
+        var version = _safeGetValue(RECENT_CACHE_VERSION_KEY);
         if (version != RECENT_CACHE_VERSION) {
-            _backfillRecentCachesFromHistory();
+            _backfillRecentCachesFromHot();
         }
 
-        var recent = Application.Storage.getValue(key);
+        var recent = _safeGetValue(key);
         if (recent != null && recent instanceof Array) {
             return recent;
         }
 
-        _backfillRecentCachesFromHistory();
-        recent = Application.Storage.getValue(key);
+        _backfillRecentCachesFromHot();
+        recent = _safeGetValue(key);
         if (recent != null && recent instanceof Array) {
             return recent;
         }
@@ -348,14 +803,9 @@ class FeedingStore {
         return [];
     }
 
-    function _backfillRecentCachesFromHistory() {
-        var list = Application.Storage.getValue(STORAGE_KEY);
-        if (list == null || !(list instanceof Array)) {
-            _storeRecentCaches([]);
-            return;
-        }
-
-        if ((list as Array).size() == 0) {
+    function _backfillRecentCachesFromHot() {
+        var list = _readHotList();
+        if (list == null || list.size() == 0) {
             _storeRecentCaches([]);
             return;
         }
@@ -381,22 +831,34 @@ class FeedingStore {
         return ts > 0 && ts <= Time.now().value();
     }
 
+    function _tombstoneRemovedEntry(entry) {
+        var id = _safeEntryId(entry);
+        if (id != null) {
+            _archive.addTombstoneBestEffort(id);
+        }
+    }
+
     function undoLast() {
+        _ensureMigrated();
         var list = load(true);
         if (list == null || list.size() == 0) {
             return false;
         }
 
+        var listArr = list as Array;
+        var removed = listArr[listArr.size() - 1];
         var newList = list.slice(0, list.size() - 1);
-        Application.Storage.setValue(STORAGE_KEY, newList);
-        _memList = newList;
-        _memReady = true;
+        if (!_saveHotLog(newList)) {
+            return false;
+        }
+
         _storeRecentCaches(newList);
+        _tombstoneRemovedEntry(removed);
         return true;
     }
 
-    // screen 1: remove newest t in {1,2,3}. screen 2: remove newest t==4. screen 3: no-op.
     function undoLastForScreen(screen) {
+        _ensureMigrated();
         var list = load(true);
         if (list == null || list.size() == 0) {
             return false;
@@ -423,6 +885,7 @@ class FeedingStore {
             }
 
             if (match) {
+                var removed = listArr[i];
                 var newList = [];
                 var k;
                 for (k = 0; k < listSz; k += 1) {
@@ -430,10 +893,12 @@ class FeedingStore {
                         newList.add(listArr[k]);
                     }
                 }
-                Application.Storage.setValue(STORAGE_KEY, newList);
-                _memList = newList;
-                _memReady = true;
+                if (!_saveHotLog(newList)) {
+                    return false;
+                }
+
                 _storeRecentCaches(newList);
+                _tombstoneRemovedEntry(removed);
                 return true;
             }
         }
@@ -442,9 +907,30 @@ class FeedingStore {
     }
 
     function clearAll() {
-        Application.Storage.setValue(STORAGE_KEY, []);
-        _memList = [];
-        _memReady = true;
+        _ensureMigrated();
+
+        if (!_saveHotLog([])) {
+            return false;
+        }
+
         _storeRecentCaches([]);
+        _archive.clearAll();
+        _setArchiveMigrationStatus(ARCHIVE_MIGRATION_STATUS_COMPLETE);
+        _saveNextEntryIdCounter(1);
+        return true;
+    }
+
+    function getArchiveOlderPageInfo(beforeTs, limit, offsetOrNull, mode) {
+        _ensureMigrated();
+        return _archive.getOlderPageInfo(beforeTs, limit, offsetOrNull, mode);
+    }
+
+    function archiveHasEntriesBefore(beforeTs, mode) {
+        _ensureMigrated();
+        return _archive.hasEntriesBefore(beforeTs, mode);
+    }
+
+    function isEntryIdTombstoned(entryId) {
+        return _archive.isTombstoned(entryId, _archive.loadTombstones());
     }
 }

@@ -41,9 +41,9 @@ class BabyRoutineMenu2InputDelegate extends WatchUi.Menu2InputDelegate {
         }
 
         if (id == :addDiaper) {
-            (new DiaperActions()).completeAddDiaper();
-            HapticHelper.subtleActionPulse();
-            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            if ((new DiaperActions()).completeAddDiaper()) {
+                WatchUi.popView(WatchUi.SLIDE_DOWN);
+            }
             return;
         }
 

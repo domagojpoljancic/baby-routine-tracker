@@ -5,18 +5,28 @@ import Toybox.WatchUi;
 class FeedingActions {
 
     function appendAndRefresh(typeCode) {
-        (new FeedingStore()).append(typeCode);
-        WatchUi.requestUpdate();
+        if ((new FeedingStore()).append(typeCode)) {
+            HapticHelper.subtleActionPulse();
+            WatchUi.requestUpdate();
+            return true;
+        }
+        // TODO: show "Not saved" when append fails (no lightweight message mechanism yet).
+        return false;
     }
 
     function completeCircleTap(typeCode) {
-        appendAndRefresh(typeCode);
+        return appendAndRefresh(typeCode);
     }
 
     function completeMenuFeeding(typeCode) {
-        (new FeedingStore()).append(typeCode);
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-        WatchUi.requestUpdate();
+        if ((new FeedingStore()).append(typeCode)) {
+            HapticHelper.subtleActionPulse();
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            WatchUi.requestUpdate();
+            return true;
+        }
+        // TODO: show "Not saved" when append fails (no lightweight message mechanism yet).
+        return false;
     }
 }

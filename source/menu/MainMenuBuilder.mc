@@ -18,7 +18,7 @@ class MainMenuBuilder {
             menu.addItem(new MenuItem("Start", null, :start, {}));
             menu.addItem(new MenuItem("Add manually", null, :addManually, {}));
             menu.addItem(new MenuItem("History", null, :history, {}));
-            menu.addItem(new MenuItem("History(all)", null, :historyAll, {}));
+            menu.addItem(new MenuItem("All types", null, :historyAll, {}));
             menu.addItem(new MenuItem("Settings", null, :settings, {}));
             menu.addItem(new MenuItem("How it works", null, :howItWorks, {}));
             menu.addItem(new MenuItem("About", null, :about, {}));
@@ -27,7 +27,7 @@ class MainMenuBuilder {
             menu.addItem(new MenuItem("Add diaper", null, :addDiaper, {}));
             menu.addItem(new MenuItem("Add manually", null, :addManually, {}));
             menu.addItem(new MenuItem("History", null, :history, {}));
-            menu.addItem(new MenuItem("History(all)", null, :historyAll, {}));
+            menu.addItem(new MenuItem("All types", null, :historyAll, {}));
             menu.addItem(new MenuItem("Settings", null, :settings, {}));
             menu.addItem(new MenuItem("How it works", null, :howItWorks, {}));
             menu.addItem(new MenuItem("About", null, :about, {}));

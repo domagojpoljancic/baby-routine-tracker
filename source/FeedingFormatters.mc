@@ -54,23 +54,47 @@ class FeedingFormatters {
     }
 
     function entryType(entry) {
-        if (entry == null) {
+        if (entry == null || !(entry instanceof Dictionary)) {
             return null;
         }
 
         var d = entry as Dictionary;
         var tStr = d["t"];
         var tSym = d[:t];
-
-        if (tStr != null) {
-            return tStr;
+        var t = tStr;
+        if (t == null) {
+            t = tSym;
+        }
+        if (t == null) {
+            return null;
         }
 
-        return tSym;
+        if (t == 1 || t == 2 || t == 3 || t == 4) {
+            return t;
+        }
+
+        if (t == "L" || t == :L) {
+            return "L";
+        }
+        if (t == "R" || t == :R) {
+            return "R";
+        }
+        if (t == "B" || t == :B) {
+            return "B";
+        }
+
+        if (t has :toNumber) {
+            var n = t.toNumber();
+            if (n == 1 || n == 2 || n == 3 || n == 4) {
+                return n;
+            }
+        }
+
+        return null;
     }
 
     function entryTs(entry) {
-        if (entry == null) {
+        if (entry == null || !(entry instanceof Dictionary)) {
             return null;
         }
 
@@ -79,15 +103,31 @@ class FeedingFormatters {
         if (raw == null) {
             raw = d[:ts];
         }
-        if (raw == null) {
+        if (raw == null || !(raw has :toNumber)) {
             return null;
         }
 
-        return raw.toNumber();
+        var ts = raw.toNumber();
+        if (ts <= 0) {
+            return null;
+        }
+
+        return ts;
     }
 
     function isFeedingTypeCode(code) {
         if (code == null) {
+            return false;
+        }
+
+        if (code == 1 || code == 2 || code == 3) {
+            return true;
+        }
+        if (code == "L" || code == :L || code == "R" || code == :R || code == "B" || code == :B) {
+            return true;
+        }
+
+        if (!(code has :toNumber)) {
             return false;
         }
 
@@ -106,7 +146,8 @@ class FeedingFormatters {
         var n = arr.size();
         for (i = 0; i < n; i += 1) {
             var e = arr[i];
-            if (isFeedingTypeCode(entryType(e))) {
+            var type = entryType(e);
+            if (type != null && isFeedingTypeCode(type) && entryTs(e) != null) {
                 out.add(e);
             }
         }
@@ -116,6 +157,14 @@ class FeedingFormatters {
 
     function isDiaperTypeCode(code) {
         if (code == null) {
+            return false;
+        }
+
+        if (code == 4) {
+            return true;
+        }
+
+        if (!(code has :toNumber)) {
             return false;
         }
 
@@ -133,7 +182,8 @@ class FeedingFormatters {
         var n = arr.size();
         for (i = 0; i < n; i += 1) {
             var e = arr[i];
-            if (isDiaperTypeCode(entryType(e))) {
+            var type = entryType(e);
+            if (type != null && isDiaperTypeCode(type) && entryTs(e) != null) {
                 out.add(e);
             }
         }

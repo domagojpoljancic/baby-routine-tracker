@@ -731,6 +731,7 @@ class ManualTimeStepDelegate extends WatchUi.BehaviorDelegate {
             _state.didAdd = true;
             HapticHelper.subtleActionPulse();
         }
+        // TODO: show "Not saved" when appendAt fails (no lightweight message mechanism yet).
         _returnToMainScreen();
     }
 

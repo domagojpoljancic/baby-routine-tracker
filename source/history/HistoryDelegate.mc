@@ -8,14 +8,25 @@ class HistoryDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item) {
-        if (item instanceof HistoryLoadMoreMenuItem) {
+        if (item instanceof HistoryOlderMenuItem) {
             WatchUi.pushView(
-                HistoryView.buildFull(item.getHistoryMode()),
+                HistoryView.buildOlderPage(item.getHistoryMode(), 0),
                 new HistoryDelegate(),
                 WatchUi.SLIDE_IMMEDIATE
             );
             return;
         }
+
+        if (item instanceof HistoryPageLoadMoreMenuItem) {
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            WatchUi.pushView(
+                HistoryView.buildOlderPage(item.getHistoryMode(), item.getNextOffset()),
+                new HistoryDelegate(),
+                WatchUi.SLIDE_IMMEDIATE
+            );
+            return;
+        }
+
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }

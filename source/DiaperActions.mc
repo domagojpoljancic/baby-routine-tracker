@@ -4,7 +4,12 @@ import Toybox.WatchUi;
 class DiaperActions {
 
     function completeAddDiaper() {
-        (new FeedingStore()).append(4);
-        WatchUi.requestUpdate();
+        if ((new FeedingStore()).append(4)) {
+            HapticHelper.subtleActionPulse();
+            WatchUi.requestUpdate();
+            return true;
+        }
+        // TODO: show "Not saved" when append fails (no lightweight message mechanism yet).
+        return false;
     }
 }

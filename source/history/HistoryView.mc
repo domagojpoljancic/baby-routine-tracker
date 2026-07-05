@@ -6,70 +6,87 @@ import Toybox.WatchUi;
 
 // Default history window: local calendar days including today (reduces menu build cost).
 const HISTORY_WINDOW_DAYS = 7;
+const HISTORY_PAGE_SIZE = 50;
 
 // Builds a scrollable CustomMenu of grouped feeding history (newest first).
 class HistoryView {
 
     // mode: :feedingOnly (default) = t in {1,2,3}; :diaperOnly = t==4; :all = no type filter.
-    // Opens a rolling window of the last HISTORY_WINDOW_DAYS; use buildFull for the entire list.
     static function build(mode) {
-        return _build(mode, HISTORY_WINDOW_DAYS);
-    }
-
-    static function buildFull(mode) {
-        return _build(mode, null);
-    }
-
-    static function _build(mode, windowDaysOrNull) {
-        var menuHeight = HistoryView._computeMenuRowHeight();
-        var menu = new WatchUi.CustomMenu(menuHeight, Graphics.COLOR_BLACK, {});
-        var store = new FeedingStore();
-        var feedings = store.load(true);
-        if (feedings == null) {
-            feedings = [];
-        }
-
         if (mode == null) {
             mode = :feedingOnly;
         }
 
-        if (mode == :all) {
-            // keep full list
-        } else if (mode == :diaperOnly) {
-            feedings = (new FeedingFormatters()).filterDiaperEntries(feedings);
-        } else if (mode == :feedingOnly) {
-            feedings = (new FeedingFormatters()).filterFeedingEntries(feedings);
+        var provider = new HistoryDataProvider();
+        var minTs = provider.windowMinTs(HISTORY_WINDOW_DAYS);
+        var windowInfo = provider.getRecentWindowInfo(mode, minTs);
+        var ordered = windowInfo["entries"];
+        var hasOlderOutsideWindow = windowInfo["hasOlder"];
+
+        return _buildMenuFromOrderedEntries(
+            ordered,
+            mode,
+            hasOlderOutsideWindow ? new HistoryOlderMenuItem(mode) : null,
+            null
+        );
+    }
+
+    // Paged older history (entries before the 7-day window). offsetOrNull defaults to 0.
+    static function buildOlderPage(mode, offsetOrNull) {
+        if (mode == null) {
+            mode = :feedingOnly;
         }
 
+        var offset = 0;
+        if (offsetOrNull != null) {
+            offset = offsetOrNull.toNumber();
+        }
+
+        var provider = new HistoryDataProvider();
+        var minTs = provider.windowMinTs(HISTORY_WINDOW_DAYS);
+        var pageInfo = provider.getOlderEntriesPageInfo(mode, minTs, HISTORY_PAGE_SIZE, offset);
+        var ordered = pageInfo["entries"];
+        var hasMore = pageInfo["hasMore"];
+        var footer = null;
+        if (hasMore) {
+            footer = new HistoryPageLoadMoreMenuItem(mode, offset + HISTORY_PAGE_SIZE);
+        }
+
+        return _buildMenuFromOrderedEntries(ordered, mode, footer, offset);
+    }
+
+    static function _buildMenuFromOrderedEntries(ordered, mode, footerItem, pageOffsetOrNull) {
+        var menuHeight = HistoryView._computeMenuRowHeight();
+        var menu = new WatchUi.CustomMenu(menuHeight, Graphics.COLOR_BLACK, {});
         var fmt = new FeedingFormatters();
-        var minTs = null;
-        var hasOlderOutsideWindow = false;
-        if (windowDaysOrNull != null && windowDaysOrNull > 0) {
-            minTs = Time.today().value() -
-                (windowDaysOrNull.toNumber() - 1) * Time.Gregorian.SECONDS_PER_DAY;
-            hasOlderOutsideWindow = HistoryView._hasEntryBeforeMinTs(feedings, minTs, fmt);
-            feedings = HistoryView._entriesOnOrAfterMinTs(feedings, minTs, fmt);
+
+        if (ordered == null || !(ordered instanceof Array)) {
+            ordered = [];
         }
 
-        var ordered = HistoryView._newestFirstOrder(feedings) as Array;
-        if (ordered.size() == 0) {
-            if (windowDaysOrNull != null && windowDaysOrNull > 0 && hasOlderOutsideWindow) {
-                menu.addItem(new HistoryEmptyItem(
-                    "No entries in last " + windowDaysOrNull.toNumber().toString() + " days"
-                ));
-                menu.addItem(new HistoryLoadMoreMenuItem(mode));
+        var ordSize = ordered.size();
+        if (ordSize == 0) {
+            if (pageOffsetOrNull != null && pageOffsetOrNull.toNumber() > 0) {
+                menu.addItem(new HistoryEmptyItem("No more entries"));
                 return menu;
             }
+
+            if (footerItem instanceof HistoryOlderMenuItem) {
+                menu.addItem(new HistoryEmptyItem(
+                    "No entries in last " + HISTORY_WINDOW_DAYS.toString() + " days"
+                ));
+                menu.addItem(footerItem);
+                return menu;
+            }
+
             menu.addItem(new HistoryEmptyItem(HistoryView._emptyMessageForMode(mode)));
             return menu;
         }
 
         var prevDayKey = -1;
         var i;
-        var ordSize = ordered.size();
         for (i = 0; i < ordSize; i += 1) {
-            var ii = i;
-            var entry = ordered[ii];
+            var entry = ordered[i];
             var normalizedTs = fmt.entryTs(entry);
             if (normalizedTs == null) {
                 continue;
@@ -88,8 +105,8 @@ class HistoryView {
             menu.addItem(new HistoryItem(entry, normalizedTs));
         }
 
-        if (windowDaysOrNull != null && windowDaysOrNull > 0 && hasOlderOutsideWindow) {
-            menu.addItem(new HistoryLoadMoreMenuItem(mode));
+        if (footerItem != null) {
+            menu.addItem(footerItem);
         }
 
         return menu;
@@ -117,52 +134,6 @@ class HistoryView {
             menuHeight = 44;
         }
         return menuHeight;
-    }
-
-    static function _hasEntryBeforeMinTs(entries, minTs, fmt) {
-        if (entries == null || !(entries instanceof Array) || minTs == null) {
-            return false;
-        }
-
-        var arr = entries as Array;
-        var i;
-        for (i = 0; i < arr.size(); i += 1) {
-            var ts = fmt.entryTs(arr[i]);
-            if (ts != null && ts < minTs) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    static function _entriesOnOrAfterMinTs(entries, minTs, fmt) {
-        if (entries == null || !(entries instanceof Array) || minTs == null) {
-            return [];
-        }
-
-        var out = [];
-        var arr = entries as Array;
-        var i;
-        for (i = 0; i < arr.size(); i += 1) {
-            var ts = fmt.entryTs(arr[i]);
-            if (ts != null && ts >= minTs) {
-                out.add(arr[i]);
-            }
-        }
-        return out;
-    }
-
-    static function _newestFirstOrder(feedings) {
-        var out = [];
-        var arr = feedings as Array;
-        var n = arr.size();
-        var j;
-        for (j = n - 1; j >= 0; j -= 1) {
-            var jj = j;
-            var entry = arr[jj];
-            out.add(entry);
-        }
-        return out;
     }
 
     static function _dayKey(ts) {
@@ -232,8 +203,8 @@ class HistoryEmptyItem extends WatchUi.CustomMenuItem {
     }
 }
 
-// Footer row: opens full history (all stored entries for this mode).
-class HistoryLoadMoreMenuItem extends WatchUi.CustomMenuItem {
+// Footer row: opens first page of older history (before the 7-day window).
+class HistoryOlderMenuItem extends WatchUi.CustomMenuItem {
 
     var _mode;
 
@@ -258,7 +229,45 @@ class HistoryLoadMoreMenuItem extends WatchUi.CustomMenuItem {
             cx,
             ty,
             font,
-            "Older entries…",
+            "Older history…",
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
+        );
+    }
+}
+
+// Footer row: loads the next page of older history.
+class HistoryPageLoadMoreMenuItem extends WatchUi.CustomMenuItem {
+
+    var _mode;
+    var _nextOffset;
+
+    function initialize(historyMode, nextOffset) {
+        CustomMenuItem.initialize(null, {});
+        _mode = historyMode;
+        _nextOffset = nextOffset;
+    }
+
+    function getHistoryMode() {
+        return _mode;
+    }
+
+    function getNextOffset() {
+        return _nextOffset;
+    }
+
+    function draw(dc) {
+        var w = dc.getWidth();
+        var cx = w / 2;
+        var font = Graphics.FONT_SMALL;
+        var fh = dc.getFontHeight(font);
+        var ty = 2 + fh / 2;
+
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(
+            cx,
+            ty,
+            font,
+            "Load more…",
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
     }

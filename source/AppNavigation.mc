@@ -53,7 +53,6 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         if (_screen == 1) {
             var result = new FeedingTouchLayout().hitCircle(x, y, ds.screenWidth, h);
             if (result != null) {
-                HapticHelper.subtleActionPulse();
                 (new FeedingActions()).completeCircleTap(result);
                 return true;
             }
@@ -67,7 +66,6 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
 
         if (_screen == 2) {
             if (new DiaperTouchLayout().hitDiaperButton(x, y, ds.screenWidth, h)) {
-                HapticHelper.subtleActionPulse();
                 (new DiaperActions()).completeAddDiaper();
                 return true;
             }
