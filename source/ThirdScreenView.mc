@@ -23,10 +23,12 @@ class ThirdScreenView extends WatchUi.View {
         } else {
             (new MainScreenTimeDisplay()).draw(dc, w, h);
         }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.drawText(w / 2, h * 37 / 100, Graphics.FONT_TINY,
-            System.getDeviceSettings().isTouchScreen ? "Tap: menu" : "Select: menu",
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (!SubscreenIcons.draw(dc, 3)) {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+            dc.drawText(w / 2, h * 37 / 100, Graphics.FONT_TINY,
+                System.getDeviceSettings().isTouchScreen ? "Tap: menu" : "Select: menu",
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.drawLine(0, h * 47 / 100, w, h * 47 / 100);
         dc.drawText(w / 2, h * 58 / 100, Graphics.FONT_SMALL,
