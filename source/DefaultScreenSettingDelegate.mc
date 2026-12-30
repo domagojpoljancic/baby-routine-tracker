@@ -31,9 +31,9 @@ class DefaultScreenSettingDelegate extends WatchUi.Menu2InputDelegate {
         }
 
         if (selectedScreen == 2) {
-            WatchUi.switchToView(new SecondScreenView(), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
+            WatchUi.switchToView(InstinctScreen.create(2), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
             return;
         }
-        WatchUi.switchToView(new HelloGarminView(), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
+        WatchUi.switchToView(InstinctScreen.create(1), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
     }
 }
