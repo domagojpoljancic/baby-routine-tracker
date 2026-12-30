@@ -39,6 +39,7 @@ Baby Routine is a **Garmin Connect IQ** watch app for logging **feeding** (left,
 - Press **GPS** (upper-right) to open the current screen’s menu. Choose **Start** → **Left**, **Bottle**, or **Right** on Feeding, or **Add diaper** on Diaper.
 - For an earlier time today, select **Add manually**. In the time picker, **UP/DOWN** adjust the value, **GPS** advances or saves, and **BACK** cancels.
 - Both menus include **History**, **History (all)**, and **Undo last**.
+- If the watch reports a usable round subscreen, a bottle or droplet identifies the current screen in place of its text label and menu hint.
 
 This branch adds Instinct 2 support for the original Feeding and Diaper workflows. It was compile-checked with stand-in device metadata; physical-watch testing is still pending.
 

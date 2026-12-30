@@ -30,9 +30,13 @@ class InstinctScreen extends WatchUi.View {
         var clock = (new MainScreenTimeDisplay()).getDisplayTimeParts();
         dc.drawText(w * 31 / 100, h * 14 / 100, Graphics.FONT_TINY, clock[0] + " " + clock[1],
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(w / 2, h * 40 / 100, Graphics.FONT_TINY,
-            _screen == 1 ? "Feeding" : "Diaper",
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (!SubscreenIcons.draw(dc, _screen)) {
+            dc.drawText(w / 2, h * 40 / 100, Graphics.FONT_TINY,
+                _screen == 1 ? "Feeding" : "Diaper",
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(w / 2, h * 80 / 100, Graphics.FONT_XTINY, "Select: menu",
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
         dc.drawLine(w * 10 / 100, h * 48 / 100, w * 90 / 100, h * 48 / 100);
         var text = "No entries yet";
         if (entries.size() > 0) {
@@ -41,7 +45,5 @@ class InstinctScreen extends WatchUi.View {
         }
         var font = dc.getTextWidthInPixels(text, Graphics.FONT_SMALL) > w * 85 / 100 ? Graphics.FONT_XTINY : Graphics.FONT_SMALL;
         dc.drawText(w / 2, h * 62 / 100, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(w / 2, h * 80 / 100, Graphics.FONT_XTINY, "Select: menu",
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
