@@ -732,9 +732,22 @@ class ManualTimeStepDelegate extends WatchUi.BehaviorDelegate {
             return;
         }
 
-        if (!_state.didAdd && (new FeedingStore()).appendAt(_state.typeCode, _state.timestamp())) {
+        var saved = false;
+        if (!_state.didAdd) {
+            if (_state.typeCode == :sleepStart) {
+                saved = (new SleepStore()).startAt(_state.timestamp());
+            } else if (_state.typeCode == :sleepEnd) {
+                saved = (new SleepStore()).endAt(_state.timestamp());
+            } else {
+                saved = (new FeedingStore()).appendAt(_state.typeCode, _state.timestamp());
+            }
+        }
+        if (saved) {
             _state.didAdd = true;
             HapticHelper.subtleActionPulse();
+        } else if (!_state.didAdd) {
+            SleepError.show();
+            return;
         }
         _returnToMainScreen();
     }

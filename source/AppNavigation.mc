@@ -79,6 +79,14 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
             return false;
         }
 
+        if (_screen == 3) {
+            if (_isBottomHalfTap(y, h)) {
+                _openScreenFilteredHistory();
+            } else {
+                _pushScreenMenu();
+            }
+            return true;
+        }
         return false;
     }
 
@@ -140,6 +148,8 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         var hm;
         if (_screen == 2) {
             hm = HistoryView.build(:diaperOnly);
+        } else if (_screen == 3) {
+            hm = HistoryView.build(:sleepOnly);
         } else {
             hm = HistoryView.build(:feedingOnly);
         }
@@ -197,45 +207,21 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function _goNext() {
-        if (_screen == 1) {
-            HapticHelper.subtleActionPulse();
-            if (_navMode == :switch) {
-                WatchUi.switchToView(InstinctScreen.create(2), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
-            } else {
-                WatchUi.pushView(InstinctScreen.create(2), new CircularNavDelegate(2, :stack), WatchUi.SLIDE_IMMEDIATE);
-            }
-        } else if (_screen == 2) {
-            HapticHelper.subtleActionPulse();
-            if (_navMode == :switch) {
-                WatchUi.switchToView(InstinctScreen.create(1), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
-            } else {
-                // v1.0: two-screen flow only (no third screen).
-                WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            }
-        } else {
-            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-        }
+        _showScreen(_screen == 3 ? 1 : _screen + 1);
     }
 
     function _goPrev() {
-        if (_screen == 1) {
-            HapticHelper.subtleActionPulse();
-            if (_navMode == :switch) {
-                WatchUi.switchToView(InstinctScreen.create(2), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
-            } else {
-                // v1.0: two-screen flow only (no third screen).
-                WatchUi.pushView(InstinctScreen.create(2), new CircularNavDelegate(2, :stack), WatchUi.SLIDE_IMMEDIATE);
-            }
-        } else if (_screen == 2) {
-            HapticHelper.subtleActionPulse();
-            if (_navMode == :switch) {
-                WatchUi.switchToView(InstinctScreen.create(1), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
-            } else {
-                WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            }
+        _showScreen(_screen == 1 ? 3 : _screen - 1);
+    }
+
+    function _showScreen(screen) {
+        HapticHelper.subtleActionPulse();
+        if (screen == 1) {
+            WatchUi.switchToView(InstinctScreen.create(1), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
+        } else if (screen == 2) {
+            WatchUi.switchToView(InstinctScreen.create(2), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
         } else {
-            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            WatchUi.switchToView(new ThirdScreenView(), new CircularNavDelegate(3, :switch), WatchUi.SLIDE_IMMEDIATE);
         }
     }
 }

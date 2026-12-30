@@ -1,4 +1,5 @@
 import Toybox.WatchUi;
+import Toybox.Time;
 
 // Menu2 input for main screen menus (reference: BreastfeedTrackerMenuInputDelegate + Menu2).
 class BabyRoutineMenu2InputDelegate extends WatchUi.Menu2InputDelegate {
@@ -14,7 +15,8 @@ class BabyRoutineMenu2InputDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId();
 
         if (id == :undoLast) {
-            if ((new FeedingStore()).undoLastForScreen(_screen)) {
+            var undone = _screen == 3 ? (new SleepStore()).undoLast() : (new FeedingStore()).undoLastForScreen(_screen);
+            if (undone) {
                 HapticHelper.subtleActionPulse();
             }
             WatchUi.popView(WatchUi.SLIDE_DOWN);
@@ -22,6 +24,22 @@ class BabyRoutineMenu2InputDelegate extends WatchUi.Menu2InputDelegate {
             return;
         }
 
+        if (id == :startSleepManual || id == :endSleepManual) {
+            ManualAddFlow.openTimeSelector(id == :startSleepManual ? :sleepStart : :sleepEnd, 1);
+            return;
+        }
+        if (id == :startSleep || id == :endSleep) {
+            var store = new SleepStore();
+            var saved = id == :startSleep ? store.startAt(Time.now().value()) : store.endAt(Time.now().value());
+            if (saved) {
+                HapticHelper.subtleActionPulse();
+                WatchUi.popView(WatchUi.SLIDE_DOWN);
+                WatchUi.requestUpdate();
+            } else {
+                SleepError.show();
+            }
+            return;
+        }
         if (id == :start) {
             HapticHelper.subtleActionPulse();
             var sub = MainMenuBuilder.buildStartMenu();
@@ -52,6 +70,8 @@ class BabyRoutineMenu2InputDelegate extends WatchUi.Menu2InputDelegate {
             var hm;
             if (_screen == 2) {
                 hm = HistoryView.build(:diaperOnly);
+            } else if (_screen == 3) {
+                hm = HistoryView.build(:sleepOnly);
             } else {
                 hm = HistoryView.build(:feedingOnly);
             }

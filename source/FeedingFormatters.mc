@@ -22,6 +22,9 @@ class FeedingFormatters {
         if (code == 4) {
             return "Diaper";
         }
+        if (code == 5) {
+            return "Sleep";
+        }
 
         if (code == "L" || code == :L) {
             return "Left";

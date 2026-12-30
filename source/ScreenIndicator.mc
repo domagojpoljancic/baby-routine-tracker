@@ -37,7 +37,7 @@ class ScreenIndicator {
 
         var i;
         // v1.0: two active screens (third indicator disabled).
-        for (i = 1; i <= 2; i += 1) {
+        for (i = 1; i <= 3; i += 1) {
             var y = highlightRowY + (i - 1) * spacing - stackYOffset;
             if (i == activeScreen) {
                 dc.setColor(Graphics.COLOR_ORANGE, Graphics.COLOR_BLACK);
