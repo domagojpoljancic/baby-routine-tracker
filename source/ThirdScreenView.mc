@@ -20,7 +20,6 @@ class ThirdScreenView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
             dc.drawText(w * 31 / 100, h * 14 / 100, Graphics.FONT_TINY, clock[0] + " " + clock[1],
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            _drawMoon(dc);
         } else {
             (new MainScreenTimeDisplay()).draw(dc, w, h);
         }
@@ -50,23 +49,4 @@ class ThirdScreenView extends WatchUi.View {
         (new ScreenIndicator()).draw(dc, w, h, 3, h * 58 / 100);
     }
 
-    function _drawMoon(dc) {
-        if (!(WatchUi has :getSubscreen)) {
-            return;
-        }
-        var box = WatchUi.getSubscreen();
-        if (box == null || box.x == null || box.y == null) {
-            return;
-        }
-        var x = box.x + box.width / 2;
-        var y = box.y + box.height / 2;
-        var u = (box.width < box.height ? box.width : box.height) * 55 / 1000;
-        if (u < 1) {
-            return;
-        }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.fillCircle(x, y, 4 * u);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillCircle(x + 2 * u, y - 2 * u, 4 * u);
-    }
 }
