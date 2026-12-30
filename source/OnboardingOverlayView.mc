@@ -294,6 +294,9 @@ class OnboardingOverlayView extends WatchUi.View {
 
         var line1 = "Hold L / B / R";
         var line2 = "to add manually";
+        if (_screen == 1 && !(new AppSettingsStore()).showFeedingSides()) {
+            line1 = "Hold Br / Bo";
+        }
         if (_screen == 2) {
             line1 = "Hold Diaper";
         }

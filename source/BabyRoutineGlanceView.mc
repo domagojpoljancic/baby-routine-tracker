@@ -58,7 +58,7 @@ class BabyRoutineGlanceView extends WatchUi.GlanceView {
         }
 
         var n = _toNumberOrNull(t);
-        if (n == 1 || n == 2 || n == 3 || n == 4) {
+        if (n == 1 || n == 2 || n == 3 || n == 4 || n == 9 || n == 10) {
             return n;
         }
 
@@ -81,6 +81,12 @@ class BabyRoutineGlanceView extends WatchUi.GlanceView {
         }
         if (n == 4) {
             return "Diaper";
+        }
+        if (n == 9) {
+            return "Breast";
+        }
+        if (n == 10) {
+            return "Food";
         }
         return "?";
     }

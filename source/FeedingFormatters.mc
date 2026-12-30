@@ -22,6 +22,12 @@ class FeedingFormatters {
         if (code == 4) {
             return "Diaper";
         }
+        if (code == 9) {
+            return "Breast";
+        }
+        if (code == 10) {
+            return "Food";
+        }
 
         if (code == "L" || code == :L) {
             return "Left";
@@ -92,7 +98,7 @@ class FeedingFormatters {
         }
 
         var n = code.toNumber();
-        return n == 1 || n == 2 || n == 3;
+        return n == 1 || n == 2 || n == 3 || n == 9 || n == 10;
     }
 
     function filterFeedingEntries(list) {
