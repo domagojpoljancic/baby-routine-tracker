@@ -8,16 +8,16 @@ class AppSettingsStore {
     var SCREEN_DIAPER = 2;
 
     function showFeedingSides() {
-        return Application.Storage.getValue(FEEDING_SIDES_KEY) == true;
+        return Application.Storage.getValue(FEEDING_SIDES_KEY) != false;
     }
 
     function setShowFeedingSides(enabled) {
         Application.Storage.setValue(FEEDING_SIDES_KEY, enabled);
     }
 
-    // Missing keys default to enabled, including for existing installations.
     function isFeedingEnabled(typeCode) {
-        return Application.Storage.getValue("feed_enabled_" + typeCode.toString()) != false;
+        var stored = Application.Storage.getValue("feed_enabled_" + typeCode.toString());
+        return stored == null ? typeCode != 10 : stored == true;
     }
 
     function setFeedingEnabled(typeCode, enabled) {

@@ -16,7 +16,7 @@ Baby Routine is a **Garmin Connect IQ** watch app for logging **feeding** (left,
 
 ## Features
 
-- **Feeding screen** - Choose Breast, Bottle or Food. In Settings, enable Left / Right mode or turn individual options on or off. Existing entries keep their original labels. Food and manual entries are available via the menu.
+- **Feeding screen** - Log Left, Bottle, or Right by default. Switch to Breast or enable Food in Settings. Existing entries keep their original labels.
 - **Diaper screen** - Log a change with the main button or via the menu. **Long-press** the diaper button to **add manually** with a chosen time.
 - **Manual entry** - From the menu, **Add manually** (feeding type first on the feeding screen, or straight to the time picker on the diaper screen). Entries are stored with the time you pick and stay **sorted by time** in the log.
 - **Two screens** - Swipe or use the watch controls to move between Feeding and Diaper; dots show which screen you're on.
@@ -41,7 +41,7 @@ The app targets a **broad set of current Garmin watches** (dozens of models - th
 
 ### Feeding options
 
-- **Breast**, **Bottle**, and **Food** are available by default. Choose **Settings → Feeding options → Left / Right** to record separate sides instead of Breast.
+- **Left**, **Bottle**, and **Right** are available by default. Choose **Settings → Feeding options → Breast** to log without a side, or enable **Food** in **Settings → Enable feed types**.
 - Use **Settings → Enable feed types** to turn Breast, Left, Right, Bottle, and Food on or off individually. The Breast or Left/Right mode determines which breast-feeding choices are applicable. Disabled types are hidden from new entries, including manual entry, but existing history keeps its original labels.
 - Open the Feeding menu and choose **Start** to log now or **Add manually** to pick a time today. Food is available in both menus. On touch watches, enabled bottle and breast/side shortcuts are also available directly on the Feeding screen.
 
