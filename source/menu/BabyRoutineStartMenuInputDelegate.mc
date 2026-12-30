@@ -10,6 +10,16 @@ class BabyRoutineStartMenuInputDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item) {
         var id = item.getId();
 
+        if (id == :feedBreast) {
+            (new FeedingActions()).completeMenuFeeding(9);
+            HapticHelper.subtleActionPulse();
+            return;
+        }
+        if (id == :feedFood) {
+            (new FeedingActions()).completeMenuFeeding(10);
+            HapticHelper.subtleActionPulse();
+            return;
+        }
         if (id == :feedLeft) {
             (new FeedingActions()).completeMenuFeeding(1);
             HapticHelper.subtleActionPulse();

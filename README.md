@@ -16,7 +16,7 @@ Baby Routine is a **Garmin Connect IQ** watch app for logging **feeding** (left,
 
 ## Features
 
-- **Feeding screen** - Tap **Left**, **Bottle**, or **Right** (on supported watches). Recent feeding activity and a simple timer-style hint on the main row; only feeding events show here. **Long-press** a circle to **add a feeding manually** (time from today).
+- **Feeding screen** - Log Left, Bottle, or Right by default. Switch to Breast or enable Food in Settings. Existing entries keep their original labels.
 - **Diaper screen** - Log a change with the main button or via the menu. **Long-press** the diaper button to **add manually** with a chosen time.
 - **Manual entry** - From the menu, **Add manually** (feeding type first on the feeding screen, or straight to the time picker on the diaper screen). Entries are stored with the time you pick and stay **sorted by time** in the log.
 - **Two screens** - Swipe or use the watch controls to move between Feeding and Diaper; dots show which screen you're on.
@@ -38,6 +38,12 @@ The app targets a **broad set of current Garmin watches** (dozens of models - th
 ---
 
 ## How it works
+
+### Feeding options
+
+- **Left**, **Bottle**, and **Right** are available by default. Choose **Settings → Feeding options → Breast** to log without a side, or enable **Food** in **Settings → Enable feed types**.
+- Use **Settings → Enable feed types** to turn Breast, Left, Right, Bottle, and Food on or off individually. The Breast or Left/Right mode determines which breast-feeding choices are applicable. Disabled types are hidden from new entries, including manual entry, but existing history keeps its original labels.
+- Open the Feeding menu and choose **Start** to log now or **Add manually** to pick a time today. Food is available in both menus. On touch watches, enabled bottle and breast/side shortcuts are also available directly on the Feeding screen.
 
 Open the app and you're on **Feeding** or **Diaper**, depending on your **default** (or the last flow you used). **Tap** the circles or the diaper control to log **now**. **Long-press** those same targets when you need a **past time today** (manual entry opens a time picker you drive with keys, swipes, or drag). **Swipe** between the two main screens. **Open the menu** for undo, history, settings, **Add manually**, and the short help screen. **Tap the lower half** of the main screens to jump to **history** for that screen.
 

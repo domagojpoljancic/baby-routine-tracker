@@ -131,6 +131,27 @@ class HelloGarminView extends WatchUi.View {
     function _drawTopCircles(dc, screenWidth, screenHeight) {
         var rowY = screenHeight * 31 / 100;
         var circleRadius = screenWidth * 12 / 100;
+        var settings = new AppSettingsStore();
+        if (!settings.showFeedingSides()) {
+            var breastX = screenWidth * 35 / 100;
+            var newBottleX = screenWidth * 65 / 100;
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_BLACK);
+            if (settings.isFeedingEnabled(9)) {
+                dc.fillCircle(breastX, rowY, circleRadius);
+            }
+            if (settings.isFeedingEnabled(3)) {
+                dc.fillCircle(newBottleX, rowY, circleRadius);
+            }
+            if (settings.isFeedingEnabled(9)) {
+                dc.setColor(Graphics.COLOR_DK_GREEN, Graphics.COLOR_LT_GRAY);
+                dc.drawText(breastX, rowY, Graphics.FONT_SMALL, "Br", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+            if (settings.isFeedingEnabled(3)) {
+                dc.setColor(Graphics.COLOR_DK_BLUE, Graphics.COLOR_LT_GRAY);
+                dc.drawText(newBottleX, rowY, Graphics.FONT_SMALL, "Bo", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+            return;
+        }
         var leftX = screenWidth * 24 / 100;
         var bottleX = screenWidth * 50 / 100;
         var rightX = screenWidth * 76 / 100;
@@ -139,21 +160,24 @@ class HelloGarminView extends WatchUi.View {
         var fillB = _flashCircleCode == 3 ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY;
         var fillR = _flashCircleCode == 2 ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY;
 
-        dc.setColor(fillL, Graphics.COLOR_BLACK);
-        dc.fillCircle(leftX, rowY, circleRadius);
-        dc.setColor(fillB, Graphics.COLOR_BLACK);
-        dc.fillCircle(bottleX, rowY, circleRadius);
-        dc.setColor(fillR, Graphics.COLOR_BLACK);
-        dc.fillCircle(rightX, rowY, circleRadius);
-
-        dc.setColor(Graphics.COLOR_DK_GREEN, fillL);
-        dc.drawText(leftX, rowY, Graphics.FONT_MEDIUM, "L", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-
-        dc.setColor(Graphics.COLOR_DK_BLUE, fillB);
-        dc.drawText(bottleX, rowY, Graphics.FONT_MEDIUM, "B", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-
-        dc.setColor(Graphics.COLOR_DK_GREEN, fillR);
-        dc.drawText(rightX, rowY, Graphics.FONT_MEDIUM, "R", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (settings.isFeedingEnabled(1)) {
+            dc.setColor(fillL, Graphics.COLOR_BLACK);
+            dc.fillCircle(leftX, rowY, circleRadius);
+            dc.setColor(Graphics.COLOR_DK_GREEN, fillL);
+            dc.drawText(leftX, rowY, Graphics.FONT_MEDIUM, "L", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        if (settings.isFeedingEnabled(3)) {
+            dc.setColor(fillB, Graphics.COLOR_BLACK);
+            dc.fillCircle(bottleX, rowY, circleRadius);
+            dc.setColor(Graphics.COLOR_DK_BLUE, fillB);
+            dc.drawText(bottleX, rowY, Graphics.FONT_MEDIUM, "B", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        if (settings.isFeedingEnabled(2)) {
+            dc.setColor(fillR, Graphics.COLOR_BLACK);
+            dc.fillCircle(rightX, rowY, circleRadius);
+            dc.setColor(Graphics.COLOR_DK_GREEN, fillR);
+            dc.drawText(rightX, rowY, Graphics.FONT_MEDIUM, "R", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
     }
 
     function _drawTime(dc, screenWidth, screenHeight) {
@@ -327,12 +351,12 @@ class HelloGarminView extends WatchUi.View {
         var timerUseWhite = (sec % 2) == 0;
 
         if (entries == null) {
-            return ["Tap L/Bottle/R", "", timerUseWhite];
+            return ["No feedings yet", "", timerUseWhite];
         }
 
         var ent = entries as Array;
         if (ent.size() == 0) {
-            return ["Tap L/Bottle/R", "", timerUseWhite];
+            return ["No feedings yet", "", timerUseWhite];
         }
 
         var latest = ent[ent.size() - 1];

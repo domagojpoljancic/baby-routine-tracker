@@ -27,6 +27,11 @@ class ManualFeedingTypeDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item) {
         var id = item.getId();
 
+        if (id == :manualFeedBreast || id == :manualFeedFood) {
+            HapticHelper.subtleActionPulse();
+            ManualAddFlow.openTimeSelector(id == :manualFeedBreast ? 9 : 10, 2);
+            return;
+        }
         if (id == :manualFeedLeft) {
             HapticHelper.subtleActionPulse();
             ManualAddFlow.openTimeSelector(1, 2);
