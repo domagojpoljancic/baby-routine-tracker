@@ -1,33 +1,44 @@
 import Toybox.Graphics;
+import Toybox.System;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 class ThirdScreenView extends WatchUi.View {
-    var _screenDots;
-    var _screenIndex;
-
     function initialize() {
         View.initialize();
-        _screenIndex = 3;
-        _screenDots = new ScreenIndicator();
     }
 
     function onUpdate(dc) {
         var w = dc.getWidth();
         var h = dc.getHeight();
-
+        var entry = (new SleepStore()).latest();
+        var fmt = new FeedingFormatters();
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillRectangle(0, 0, w, h);
-
+        dc.clear();
+        (new MainScreenTimeDisplay()).draw(dc, w, h);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.drawText(
-            w / 2,
-            h / 2,
-            Graphics.FONT_MEDIUM,
-            "Third Screen",
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
-        );
-
-        var highlightRowY = h * 58 / 100;
-        _screenDots.draw(dc, w, h, _screenIndex, highlightRowY);
+        dc.drawText(w / 2, h * 37 / 100, Graphics.FONT_TINY,
+            System.getDeviceSettings().isTouchScreen ? "Tap: menu" : "Select: menu",
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.drawLine(0, h * 47 / 100, w, h * 47 / 100);
+        dc.drawText(w / 2, h * 58 / 100, Graphics.FONT_SMALL,
+            entry == null ? "No sleep yet" : (entry["end"] == null ? "Sleep open" : "Sleep ended"),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (entry != null) {
+            var startInfo = Time.Gregorian.info(new Time.Moment(entry["ts"]), Time.FORMAT_SHORT);
+            var date = startInfo.day.toString() + "/" + startInfo.month.toString();
+            dc.drawText(w / 2, h * 72 / 100, Graphics.FONT_TINY,
+                date + " " + fmt.formatHistoryRowTimeFromTs(entry["ts"]),
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            if (entry["end"] != null) {
+                var endInfo = Time.Gregorian.info(new Time.Moment(entry["end"]), Time.FORMAT_SHORT);
+                var endDate = endInfo.day.toString() + "/" + endInfo.month.toString();
+                dc.drawText(w / 2, h * 84 / 100, Graphics.FONT_TINY,
+                    "End " + endDate + " " + fmt.formatHistoryRowTimeFromTs(entry["end"]),
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+        }
+        (new ScreenIndicator()).draw(dc, w, h, 3, h * 58 / 100);
     }
 }

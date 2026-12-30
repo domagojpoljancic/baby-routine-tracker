@@ -34,7 +34,24 @@ class HistoryView {
         }
 
         if (mode == :all) {
-            // keep full list
+            var allEntries = [] as Array;
+            var sleeps = (new SleepStore()).load();
+            var a = 0;
+            var s = 0;
+            var mergeFmt = new FeedingFormatters();
+            while (a < feedings.size() || s < sleeps.size()) {
+                if (s >= sleeps.size() ||
+                    (a < feedings.size() && mergeFmt.entryTs(feedings[a]) <= mergeFmt.entryTs(sleeps[s]))) {
+                    allEntries.add(feedings[a]);
+                    a += 1;
+                } else {
+                    allEntries.add(sleeps[s]);
+                    s += 1;
+                }
+            }
+            feedings = allEntries;
+        } else if (mode == :sleepOnly) {
+            feedings = (new SleepStore()).load();
         } else if (mode == :diaperOnly) {
             feedings = (new FeedingFormatters()).filterDiaperEntries(feedings);
         } else if (mode == :feedingOnly) {
@@ -98,6 +115,9 @@ class HistoryView {
     static function _emptyMessageForMode(mode) {
         if (mode == :diaperOnly) {
             return "No diapers yet";
+        }
+        if (mode == :sleepOnly) {
+            return "No sleep yet";
         }
         if (mode == :all) {
             return "No entries yet";
