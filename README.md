@@ -39,6 +39,12 @@ The app targets a **broad set of current Garmin watches** (dozens of models - th
 
 ## How it works
 
+### Feeding options
+
+- **Breast**, **Bottle**, and **Food** are available by default. Choose **Settings → Feeding options → Left / Right** to record separate sides instead of Breast.
+- Use **Settings → Enable feed types** to turn Breast, Left, Right, Bottle, and Food on or off individually. The Breast or Left/Right mode determines which breast-feeding choices are applicable. Disabled types are hidden from new entries, including manual entry, but existing history keeps its original labels.
+- Open the Feeding menu and choose **Start** to log now or **Add manually** to pick a time today. Food is available in both menus. On touch watches, enabled bottle and breast/side shortcuts are also available directly on the Feeding screen.
+
 Open the app and you're on **Feeding** or **Diaper**, depending on your **default** (or the last flow you used). **Tap** the circles or the diaper control to log **now**. **Long-press** those same targets when you need a **past time today** (manual entry opens a time picker you drive with keys, swipes, or drag). **Swipe** between the two main screens. **Open the menu** for undo, history, settings, **Add manually**, and the short help screen. **Tap the lower half** of the main screens to jump to **history** for that screen.
 
 First run can show **two light overlays** in order: one points at opening the menu, the next mentions **long-press** for manual add. After that, they stay out of the way. For full wording, open **How it works** in the menu.
