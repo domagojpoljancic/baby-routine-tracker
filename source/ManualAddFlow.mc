@@ -466,7 +466,9 @@ class ManualTimeStepView extends WatchUi.View {
     function _timeMetrics(dc, w) {
         var font = _mainFontFor(dc, w, _state.timeLabel());
         var gap = w * 7 / 100;
-        if (gap < 18) {
+        if (w < 200) {
+            gap = 4;
+        } else if (gap < 18) {
             gap = 18;
         }
         if (gap > 30) {
@@ -487,7 +489,7 @@ class ManualTimeStepView extends WatchUi.View {
             var ampmText = _state.valueLabel(:ampm, _state.currentStepValue(:ampm));
             var ampmW = dc.getTextWidthInPixels(ampmText, Graphics.FONT_SMALL);
             var ampmGap = gap * 2 / 3;
-            if (ampmGap < 10) {
+            if (w >= 200 && ampmGap < 10) {
                 ampmGap = 10;
             }
 
@@ -540,6 +542,9 @@ class ManualTimeStepView extends WatchUi.View {
     }
 
     function _mainFontFor(dc, w, text) {
+        if (w < 200) {
+            return Graphics.FONT_MEDIUM;
+        }
         var maxW = w * 84 / 100;
         if (dc.getTextWidthInPixels(text, Graphics.FONT_NUMBER_MEDIUM) <= maxW) {
             return Graphics.FONT_NUMBER_MEDIUM;
@@ -727,9 +732,22 @@ class ManualTimeStepDelegate extends WatchUi.BehaviorDelegate {
             return;
         }
 
-        if (!_state.didAdd && (new FeedingStore()).appendAt(_state.typeCode, _state.timestamp())) {
+        var saved = false;
+        if (!_state.didAdd) {
+            if (_state.typeCode == :sleepStart) {
+                saved = (new SleepStore()).startAt(_state.timestamp());
+            } else if (_state.typeCode == :sleepEnd) {
+                saved = (new SleepStore()).endAt(_state.timestamp());
+            } else {
+                saved = (new FeedingStore()).appendAt(_state.typeCode, _state.timestamp());
+            }
+        }
+        if (saved) {
             _state.didAdd = true;
             HapticHelper.subtleActionPulse();
+        } else if (!_state.didAdd) {
+            SleepError.show();
+            return;
         }
         _returnToMainScreen();
     }
