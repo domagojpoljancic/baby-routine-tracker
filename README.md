@@ -33,10 +33,14 @@ Baby Routine is a **Garmin Connect IQ** watch app for logging **feeding** (left,
 
 ## Device Support
 
-On Instinct 2, press UP or DOWN to switch screens. Press GPS to open the
-menu; use UP/DOWN and GPS to choose Start and a feeding type, Add diaper,
-manual entry, history, or undo. In the manual time picker UP/DOWN change the
-value, GPS advances or saves, and BACK cancels. Device testing is required.
+### Instinct 2 controls
+
+- Press **UP** or **DOWN** to switch between Feeding and Diaper. The compact monochrome layout shows the current screen and its latest entry.
+- Press **GPS** (upper-right) to open the current screen’s menu. Choose **Start** → **Left**, **Bottle**, or **Right** on Feeding, or **Add diaper** on Diaper.
+- For an earlier time today, select **Add manually**. In the time picker, **UP/DOWN** adjust the value, **GPS** advances or saves, and **BACK** cancels.
+- Both menus include **History**, **History (all)**, and **Undo last**.
+
+This branch adds Instinct 2 support for the original Feeding and Diaper workflows. It was compile-checked with stand-in device metadata; physical-watch testing is still pending.
 
 The app targets a **broad set of current Garmin watches** (dozens of models - think fēnix 6-8, Forerunner 165 through 970, Venu 3/4, vívoactive 5, Enduro 3, and similar). **Not every listed model has been tested on the wrist**; if you care about a specific watch, try it there before you rely on it. Requirements follow **Garmin Connect IQ** for your device generation.
 
