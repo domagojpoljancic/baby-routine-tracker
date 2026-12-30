@@ -16,9 +16,9 @@ class HelloGarminApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var defaultScreen = (new AppSettingsStore()).getDefaultScreen();
         if (defaultScreen == 2) {
-            return [ new SecondScreenView(), new CircularNavDelegate(2, :switch) ];
+            return [ InstinctScreen.create(2), new CircularNavDelegate(2, :switch) ];
         }
-        return [ new HelloGarminView(), new CircularNavDelegate(1, :stack) ];
+        return [ InstinctScreen.create(1), new CircularNavDelegate(1, :switch) ];
     }
 
     function getGlanceView() {

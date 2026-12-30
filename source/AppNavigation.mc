@@ -180,6 +180,11 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    function onSelect() {
+        _pushScreenMenu();
+        return true;
+    }
+
     // Called after onboarding overlay pops so menu opens (same as hotspot / SWIPE_LEFT / KEY_ENTER).
     function openScreenMenu() {
         _pushScreenMenu();
@@ -195,14 +200,14 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         if (_screen == 1) {
             HapticHelper.subtleActionPulse();
             if (_navMode == :switch) {
-                WatchUi.switchToView(new SecondScreenView(), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
+                WatchUi.switchToView(InstinctScreen.create(2), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
             } else {
-                WatchUi.pushView(new SecondScreenView(), new CircularNavDelegate(2, :stack), WatchUi.SLIDE_IMMEDIATE);
+                WatchUi.pushView(InstinctScreen.create(2), new CircularNavDelegate(2, :stack), WatchUi.SLIDE_IMMEDIATE);
             }
         } else if (_screen == 2) {
             HapticHelper.subtleActionPulse();
             if (_navMode == :switch) {
-                WatchUi.switchToView(new HelloGarminView(), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
+                WatchUi.switchToView(InstinctScreen.create(1), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
             } else {
                 // v1.0: two-screen flow only (no third screen).
                 WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
@@ -217,15 +222,15 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         if (_screen == 1) {
             HapticHelper.subtleActionPulse();
             if (_navMode == :switch) {
-                WatchUi.switchToView(new SecondScreenView(), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
+                WatchUi.switchToView(InstinctScreen.create(2), new CircularNavDelegate(2, :switch), WatchUi.SLIDE_IMMEDIATE);
             } else {
                 // v1.0: two-screen flow only (no third screen).
-                WatchUi.pushView(new SecondScreenView(), new CircularNavDelegate(2, :stack), WatchUi.SLIDE_IMMEDIATE);
+                WatchUi.pushView(InstinctScreen.create(2), new CircularNavDelegate(2, :stack), WatchUi.SLIDE_IMMEDIATE);
             }
         } else if (_screen == 2) {
             HapticHelper.subtleActionPulse();
             if (_navMode == :switch) {
-                WatchUi.switchToView(new HelloGarminView(), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
+                WatchUi.switchToView(InstinctScreen.create(1), new CircularNavDelegate(1, :switch), WatchUi.SLIDE_IMMEDIATE);
             } else {
                 WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
             }
