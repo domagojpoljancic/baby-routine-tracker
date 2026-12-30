@@ -43,39 +43,5 @@ class InstinctScreen extends WatchUi.View {
         dc.drawText(w / 2, h * 62 / 100, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawText(w / 2, h * 80 / 100, Graphics.FONT_XTINY, "Select: menu",
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        _drawIcon(dc);
-    }
-
-    function _drawIcon(dc) {
-        if (!(WatchUi has :getSubscreen)) {
-            return;
-        }
-        var box = WatchUi.getSubscreen();
-        if (box == null || box.x == null || box.y == null) {
-            return;
-        }
-        var x = box.x + box.width / 2;
-        var y = box.y + box.height / 2;
-        var u = (box.width < box.height ? box.width : box.height) * 55 / 1000;
-        if (u < 1) {
-            return;
-        }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.setPenWidth(2);
-        if (_screen == 1) {
-            dc.drawLine(x, y - 5 * u, x - u, y - 4 * u);
-            dc.drawLine(x, y - 5 * u, x + u, y - 4 * u);
-            dc.drawRectangle(x - 2 * u, y - 4 * u, 4 * u, u);
-            dc.drawRoundedRectangle(x - 3 * u, y - 3 * u, 6 * u, 8 * u, u);
-        } else {
-            dc.drawLine(x, y - 5 * u, x - 3 * u, y);
-            dc.drawLine(x, y - 5 * u, x + 3 * u, y);
-            dc.drawLine(x - 3 * u, y, x - 3 * u, y + 2 * u);
-            dc.drawLine(x + 3 * u, y, x + 3 * u, y + 2 * u);
-            dc.drawLine(x - 3 * u, y + 2 * u, x - u, y + 4 * u);
-            dc.drawLine(x + 3 * u, y + 2 * u, x + u, y + 4 * u);
-            dc.drawLine(x - u, y + 4 * u, x + u, y + 4 * u);
-        }
-        dc.setPenWidth(1);
     }
 }
