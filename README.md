@@ -17,10 +17,10 @@ Baby Routine is a **Garmin Connect IQ** watch app for logging **feeding** (left,
 ## Features
 
 - **Feeding screen** - Tap **Left**, **Bottle**, or **Right** (on supported watches). Recent feeding activity and a simple timer-style hint on the main row; only feeding events show here. **Long-press** a circle to **add a feeding manually** (time from today).
-- **Diaper screen** - Choose **Pee**, **Poop**, or **Both** from the button or menu. Long-press the button to add a type manually. Older unspecified entries remain labeled **Diaper**.
-- **Manual entry** - From the menu, choose **Add manually**, select the feeding or diaper type, then pick a time today. Entries stay **sorted by time** in the log.
+- **Diaper screen** - Log one **Diaper** change by default, or enable **Pee / Poop / Both** in **Settings → Diaper options**.
+- **Manual entry** - From the menu, choose **Add manually**, select a type when prompted, then pick a time today. Entries stay **sorted by time** in the log.
 - **Two screens** - Swipe or use the watch controls to move between Feeding and Diaper; dots show which screen you're on.
-- **Menu** - Undo, **Start** (feeding types) or **Pee**, **Poop**, and **Both** on Diaper, **Add manually**, **History** (for the current screen), **History (all)**, **Settings**, **How it works**, and **About**. Open it with the **Menu** button, **swipe left**, or **Enter** where that applies.
+- **Menu** - Undo, **Start** (feeding types) or **Add diaper** (replaced by the type choices when enabled), **Add manually**, **History** (for the current screen), **History (all)**, **Settings**, **How it works**, and **About**. Open it with the **Menu** button, **swipe left**, or **Enter** where that applies.
 - **Default start screen** - In **Settings**, choose whether the app opens on **Feeding** or **Diaper**.
 - **History** - Filtered lists by screen, or a combined timeline; grouped by day with **entry counts** per day.
 - **Undo** - Removes the latest entry that matches the **screen you're on** (feedings vs diapers), not "whatever was last in the whole log."
@@ -41,11 +41,11 @@ The app targets a **broad set of current Garmin watches** (dozens of models - th
 
 ### Diaper types
 
-- Tap the diaper control or open the Diaper menu, then select **Pee**, **Poop**, or **Both**. **Both** saves one change.
-- To log a change at an earlier time today, long-press the diaper control or choose **Add manually** in the menu, then select the type and time.
+- Tap the diaper control or select **Add diaper** to log one change. If split types are enabled, pick **Pee**, **Poop**, or **Both** instead. **Both** saves one change.
+- To log a change at an earlier time today, long-press the diaper control or choose **Add manually** in the menu. If split types are enabled, select the type first.
 - The type appears in recent entries, Diaper history, and combined history. **Undo last** removes the most recent diaper entry regardless of type. Older entries still appear as **Diaper**.
 
-Open the app and you're on **Feeding** or **Diaper**, depending on your **default** (or the last flow you used). Tap a feeding circle to log it now, or tap the diaper control to choose a type. **Long-press** those controls for manual entry. **Swipe** between the two main screens. **Open the menu** for undo, history, settings, **Add manually**, and the short help screen. **Tap the lower half** of the main screens to jump to **history** for that screen.
+Open the app and you're on **Feeding** or **Diaper**, depending on your **default** (or the last flow you used). Tap a feeding circle or the diaper control to log an entry. **Long-press** those controls for manual entry. **Swipe** between the two main screens. **Open the menu** for undo, history, settings, **Add manually**, and the short help screen. **Tap the lower half** of the main screens to jump to **history** for that screen.
 
 First run can show **two light overlays** in order: one points at opening the menu, the next mentions **long-press** for manual add. After that, they stay out of the way. For full wording, open **How it works** in the menu.
 

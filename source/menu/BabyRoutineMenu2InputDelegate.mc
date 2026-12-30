@@ -39,8 +39,12 @@ class BabyRoutineMenu2InputDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :addManually) {
             HapticHelper.subtleActionPulse();
             if (_screen == 2) {
-                WatchUi.pushView(MainMenuBuilder.buildManualDiaperTypeMenu(),
-                    new ManualDiaperTypeDelegate(2), WatchUi.SLIDE_UP);
+                if (DiaperOptionsSetting.showTypes()) {
+                    WatchUi.pushView(MainMenuBuilder.buildManualDiaperTypeMenu(),
+                        new ManualDiaperTypeDelegate(2), WatchUi.SLIDE_UP);
+                } else {
+                    ManualAddFlow.openTimeSelector(4, 1);
+                }
             } else {
                 var manualTypes = MainMenuBuilder.buildManualFeedingTypeMenu();
                 WatchUi.pushView(manualTypes, new ManualFeedingTypeDelegate(), WatchUi.SLIDE_UP);

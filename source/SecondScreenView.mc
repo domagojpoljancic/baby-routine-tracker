@@ -129,7 +129,7 @@ class SecondScreenView extends WatchUi.View {
             btnCenterX,
             rowY,
             Graphics.FONT_SMALL,
-            "Choose diaper",
+            DiaperOptionsSetting.showTypes() ? "Choose diaper" : "Diaper change",
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
     }

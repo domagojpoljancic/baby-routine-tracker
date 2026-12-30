@@ -24,9 +24,11 @@ class MainMenuBuilder {
             menu.addItem(new MenuItem("About", null, :about, {}));
         } else if (screen == 2) {
             menu.addItem(new MenuItem("Undo last", null, :undoLast, {}));
-            menu.addItem(new MenuItem("Pee", null, :diaperPee, {}));
-            menu.addItem(new MenuItem("Poop", null, :diaperPoop, {}));
-            menu.addItem(new MenuItem("Both", null, :diaperBoth, {}));
+            if (DiaperOptionsSetting.showTypes()) {
+                _addDiaperTypeItems(menu);
+            } else {
+                menu.addItem(new MenuItem("Add diaper", null, :addDiaper, {}));
+            }
             menu.addItem(new MenuItem("Add manually", null, :addManually, {}));
             menu.addItem(new MenuItem("History", null, :history, {}));
             menu.addItem(new MenuItem("History(all)", null, :historyAll, {}));
@@ -60,9 +62,13 @@ class MainMenuBuilder {
 
     static function buildManualDiaperTypeMenu() {
         var menu = new WatchUi.Menu2({ :title => "Add manually" });
+        _addDiaperTypeItems(menu);
+        return menu;
+    }
+
+    static function _addDiaperTypeItems(menu) {
         menu.addItem(new MenuItem("Pee", null, :diaperPee, {}));
         menu.addItem(new MenuItem("Poop", null, :diaperPoop, {}));
         menu.addItem(new MenuItem("Both", null, :diaperBoth, {}));
-        return menu;
     }
 }
