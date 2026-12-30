@@ -68,7 +68,11 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         if (_screen == 2) {
             if (new DiaperTouchLayout().hitDiaperButton(x, y, ds.screenWidth, h)) {
                 HapticHelper.subtleActionPulse();
-                (new DiaperActions()).completeAddDiaper();
+                if (DiaperOptionsSetting.showTypes()) {
+                    _pushScreenMenu();
+                } else {
+                    (new DiaperActions()).completeAddDiaper(4);
+                }
                 return true;
             }
             if (_isBottomHalfTap(y, h)) {
@@ -100,7 +104,12 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         } else if (_screen == 2) {
             if (new DiaperTouchLayout().hitDiaperButton(x, y, ds.screenWidth, h)) {
                 _markHoldHandled();
-                ManualAddFlow.openTimeSelector(4, 0);
+                if (DiaperOptionsSetting.showTypes()) {
+                    WatchUi.pushView(MainMenuBuilder.buildManualDiaperTypeMenu(),
+                        new ManualDiaperTypeDelegate(1), WatchUi.SLIDE_UP);
+                } else {
+                    ManualAddFlow.openTimeSelector(4, 0);
+                }
                 HapticHelper.subtleActionPulse();
                 return true;
             }

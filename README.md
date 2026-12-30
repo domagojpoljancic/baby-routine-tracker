@@ -17,10 +17,10 @@ Baby Routine is a **Garmin Connect IQ** watch app for logging **feeding** (left,
 ## Features
 
 - **Feeding screen** - Tap **Left**, **Bottle**, or **Right** (on supported watches). Recent feeding activity and a simple timer-style hint on the main row; only feeding events show here. **Long-press** a circle to **add a feeding manually** (time from today).
-- **Diaper screen** - Log a change with the main button or via the menu. **Long-press** the diaper button to **add manually** with a chosen time.
-- **Manual entry** - From the menu, **Add manually** (feeding type first on the feeding screen, or straight to the time picker on the diaper screen). Entries are stored with the time you pick and stay **sorted by time** in the log.
+- **Diaper screen** - Log one **Diaper** change by default, or enable **Pee / Poop / Both** in **Settings → Diaper options**.
+- **Manual entry** - From the menu, choose **Add manually**, select a type when prompted, then pick a time today. Entries stay **sorted by time** in the log.
 - **Two screens** - Swipe or use the watch controls to move between Feeding and Diaper; dots show which screen you're on.
-- **Menu** - Undo, **Start** (feeding types) or **Add diaper**, **Add manually**, **History** (for the current screen), **History (all)**, **Settings**, **How it works**, and **About**. Open it with the **Menu** button, **swipe left**, or **Enter** where that applies.
+- **Menu** - Undo, **Start** (feeding types) or **Add diaper** (replaced by the type choices when enabled), **Add manually**, **History** (for the current screen), **History (all)**, **Settings**, **How it works**, and **About**. Open it with the **Menu** button, **swipe left**, or **Enter** where that applies.
 - **Default start screen** - In **Settings**, choose whether the app opens on **Feeding** or **Diaper**.
 - **History** - Filtered lists by screen, or a combined timeline; grouped by day with **entry counts** per day.
 - **Undo** - Removes the latest entry that matches the **screen you're on** (feedings vs diapers), not "whatever was last in the whole log."
@@ -39,7 +39,13 @@ The app targets a **broad set of current Garmin watches** (dozens of models - th
 
 ## How it works
 
-Open the app and you're on **Feeding** or **Diaper**, depending on your **default** (or the last flow you used). **Tap** the circles or the diaper control to log **now**. **Long-press** those same targets when you need a **past time today** (manual entry opens a time picker you drive with keys, swipes, or drag). **Swipe** between the two main screens. **Open the menu** for undo, history, settings, **Add manually**, and the short help screen. **Tap the lower half** of the main screens to jump to **history** for that screen.
+### Diaper types
+
+- Tap the diaper control or select **Add diaper** to log one change. If split types are enabled, pick **Pee**, **Poop**, or **Both** instead. **Both** saves one change.
+- To log a change at an earlier time today, long-press the diaper control or choose **Add manually** in the menu. If split types are enabled, select the type first.
+- The type appears in recent entries, Diaper history, and combined history. **Undo last** removes the most recent diaper entry regardless of type. Older entries still appear as **Diaper**.
+
+Open the app and you're on **Feeding** or **Diaper**, depending on your **default** (or the last flow you used). Tap a feeding circle or the diaper control to log an entry. **Long-press** those controls for manual entry. **Swipe** between the two main screens. **Open the menu** for undo, history, settings, **Add manually**, and the short help screen. **Tap the lower half** of the main screens to jump to **history** for that screen.
 
 First run can show **two light overlays** in order: one points at opening the menu, the next mentions **long-press** for manual add. After that, they stay out of the way. For full wording, open **How it works** in the menu.
 
