@@ -17,7 +17,7 @@ Baby Routine is a **Garmin Connect IQ** watch app for logging **feeding** (left,
 ## Features
 
 - **Feeding screen** - Tap **Left**, **Bottle**, or **Right** (on supported watches). Recent feeding activity and a simple timer-style hint on the main row; only feeding events show here. **Long-press** a circle to **add a feeding manually** (time from today).
-- **Diaper screen** - Log a change with the main button or via the menu. **Long-press** the diaper button to **add manually** with a chosen time.
+- **Diaper screen** - Choose **Pee**, **Poop**, or **Both** from the button or menu. Long-press the button to add a type manually. Older unspecified entries remain labeled **Diaper**.
 - **Manual entry** - From the menu, **Add manually** (feeding type first on the feeding screen, or straight to the time picker on the diaper screen). Entries are stored with the time you pick and stay **sorted by time** in the log.
 - **Two screens** - Swipe or use the watch controls to move between Feeding and Diaper; dots show which screen you're on.
 - **Menu** - Undo, **Start** (feeding types) or **Add diaper**, **Add manually**, **History** (for the current screen), **History (all)**, **Settings**, **How it works**, and **About**. Open it with the **Menu** button, **swipe left**, or **Enter** where that applies.

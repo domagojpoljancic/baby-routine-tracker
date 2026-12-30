@@ -68,7 +68,7 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         if (_screen == 2) {
             if (new DiaperTouchLayout().hitDiaperButton(x, y, ds.screenWidth, h)) {
                 HapticHelper.subtleActionPulse();
-                (new DiaperActions()).completeAddDiaper();
+                _pushScreenMenu();
                 return true;
             }
             if (_isBottomHalfTap(y, h)) {
@@ -100,7 +100,8 @@ class CircularNavDelegate extends WatchUi.BehaviorDelegate {
         } else if (_screen == 2) {
             if (new DiaperTouchLayout().hitDiaperButton(x, y, ds.screenWidth, h)) {
                 _markHoldHandled();
-                ManualAddFlow.openTimeSelector(4, 0);
+                WatchUi.pushView(MainMenuBuilder.buildManualDiaperTypeMenu(),
+                    new ManualDiaperTypeDelegate(1), WatchUi.SLIDE_UP);
                 HapticHelper.subtleActionPulse();
                 return true;
             }

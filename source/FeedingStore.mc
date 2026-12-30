@@ -12,7 +12,7 @@ class FeedingStore {
     var RECENT_FEEDINGS_KEY = "recent_feedings_v1";
     var RECENT_DIAPERS_KEY = "recent_diapers_v1";
     var RECENT_CACHE_VERSION_KEY = "recent_cache_version_v1";
-    var RECENT_CACHE_VERSION = 2;
+    var RECENT_CACHE_VERSION = 3;
 
     hidden static var _memList = null;
     hidden static var _memReady = false;
@@ -142,7 +142,7 @@ class FeedingStore {
             return false;
         }
 
-        var list = load(false);
+        var list = load(true);
         if (list == null) {
             list = [];
         }
@@ -246,7 +246,7 @@ class FeedingStore {
         }
 
         var n = _toNumberOrNull(v);
-        if (n == 1 || n == 2 || n == 3 || n == 4) {
+        if (n == 1 || n == 2 || n == 3 || n == 4 || n == 6 || n == 7 || n == 8) {
             return n;
         }
 
@@ -268,7 +268,7 @@ class FeedingStore {
         }
 
         if (mode == 2) {
-            return t == 4;
+            return t == 4 || t == 6 || t == 7 || t == 8;
         }
 
         return true;
@@ -369,7 +369,7 @@ class FeedingStore {
         }
 
         var n = typeCode.toNumber();
-        return n == 1 || n == 2 || n == 3 || n == 4;
+        return n == 1 || n == 2 || n == 3 || n == 4 || n == 6 || n == 7 || n == 8;
     }
 
     function _isValidTimestamp(timestamp) {
@@ -419,7 +419,7 @@ class FeedingStore {
             if (screen == 1) {
                 match = (t == 1 || t == 2 || t == 3);
             } else if (screen == 2) {
-                match = (t == 4);
+                match = (t == 4 || t == 6 || t == 7 || t == 8);
             }
 
             if (match) {

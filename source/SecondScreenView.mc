@@ -40,14 +40,14 @@ class SecondScreenView extends WatchUi.View {
         } else {
             var latestIndex = diapersArr.size() - 1;
             var latestTs = _fmt.entryTs(diapersArr[latestIndex]);
-            mainRowText = _formatMainRowTimeFromTs(latestTs) + " - Diaper";
+            mainRowText = _formatMainRowTimeFromTs(latestTs) + " - " + _fmt.typeLabel(_fmt.entryType(diapersArr[latestIndex]));
             if (diapersArr.size() >= 2) {
-                lower0 = "- " + _formatMainRowTimeFromTs(_fmt.entryTs(diapersArr[latestIndex - 1])) + " -";
+                lower0 = _formatMainRowTimeFromTs(_fmt.entryTs(diapersArr[latestIndex - 1])) + " - " + _fmt.typeLabel(_fmt.entryType(diapersArr[latestIndex - 1]));
             } else {
                 lower0 = "";
             }
             if (diapersArr.size() >= 3) {
-                lower1 = "- " + _formatMainRowTimeFromTs(_fmt.entryTs(diapersArr[latestIndex - 2])) + " -";
+                lower1 = _formatMainRowTimeFromTs(_fmt.entryTs(diapersArr[latestIndex - 2])) + " - " + _fmt.typeLabel(_fmt.entryType(diapersArr[latestIndex - 2]));
             } else {
                 lower1 = "";
             }
@@ -129,7 +129,7 @@ class SecondScreenView extends WatchUi.View {
             btnCenterX,
             rowY,
             Graphics.FONT_SMALL,
-            "Diaper change",
+            "Choose diaper",
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER
         );
     }

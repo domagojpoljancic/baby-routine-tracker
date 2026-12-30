@@ -47,6 +47,25 @@ class ManualFeedingTypeDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
+class ManualDiaperTypeDelegate extends WatchUi.Menu2InputDelegate {
+    var _popCount;
+
+    function initialize(popCount) {
+        Menu2InputDelegate.initialize();
+        _popCount = popCount;
+    }
+
+    function onSelect(item) {
+        var code = DiaperActions.typeForMenu(item.getId());
+        if (code != null) {
+            HapticHelper.subtleActionPulse();
+            ManualAddFlow.openTimeSelector(code, _popCount);
+            return;
+        }
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+}
+
 class ManualTimeState {
 
     var typeCode;

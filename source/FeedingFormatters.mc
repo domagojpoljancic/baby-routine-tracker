@@ -22,6 +22,15 @@ class FeedingFormatters {
         if (code == 4) {
             return "Diaper";
         }
+        if (code == 6) {
+            return "Pee";
+        }
+        if (code == 7) {
+            return "Poop";
+        }
+        if (code == 8) {
+            return "Both";
+        }
 
         if (code == "L" || code == :L) {
             return "Left";
@@ -119,7 +128,8 @@ class FeedingFormatters {
             return false;
         }
 
-        return code.toNumber() == 4;
+        var n = code.toNumber();
+        return n == 4 || n == 6 || n == 7 || n == 8;
     }
 
     function filterDiaperEntries(list) {
